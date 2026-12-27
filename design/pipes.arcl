@@ -1,0 +1,110 @@
+arc 0.1.0
+
+use ./plan
+
+export part exhaust_manifold {
+  name = "Exhaust manifold"
+  about = "four primaries, one from each cylinder, into one log above one turbine"
+  material = "Steel"
+  in hand: number
+  in odd_up: length
+  in even_up: length
+  in exit: length
+
+  let p = plan {}
+  let out = p.log_out - p.face - 12.5 mm
+  let plate = [[-7, -20], [7, -20], [7, 20], [-7, 20]] mm
+  let slot = [[-7, -13.5], [6, -13.5], [6, 13.5], [-7, 13.5]] mm
+
+  log = cylinder { d = 58 mm, length = 4 * p.pitch - 28 mm }
+  cut hollow = cylinder { d = 50 mm, length = 4 * p.pitch - 36 mm }
+  join hollow on log.end { lift = 32 mm - 4 * p.pitch, count = 1 }
+
+  odd_plates = extrude { length = 68 mm, outline = plate }
+  join odd_plates on log.end { lift = [(-3.5 + 2 * k) * p.pitch - 20 mm for k in 0..2], at = -hand * (p.log_out - p.face - 7 mm), across = odd_up - p.log_up, count = 1 }
+  odd_pipes = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.log_up - odd_up, 0 mm, out]], d = 38 mm, bend = 28 mm }
+  join odd_pipes on log.end { lift = [(-3.5 + 2 * k) * p.pitch + 14 mm for k in 0..2], at = -hand * out, across = odd_up - p.log_up, yaw = hand * 90 deg, count = 1 }
+  cut odd_ways = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.log_up - odd_up, 0 mm, out]], d = 33 mm, bend = 28 mm }
+  join odd_ways on log.end { lift = [(-3.5 + 2 * k) * p.pitch + 14 mm for k in 0..2], at = -hand * out, across = odd_up - p.log_up, yaw = hand * 90 deg, count = 1 }
+  cut odd_slots = extrude { length = 61 mm, outline = slot }
+  join odd_slots on log.end { lift = [(-3.5 + 2 * k) * p.pitch - 16.5 mm for k in 0..2], at = -hand * (p.log_out - p.face - 5 mm), across = odd_up - p.log_up, count = 1, open = true }
+
+  even_plates = extrude { length = 68 mm, outline = plate }
+  join even_plates on log.end { lift = [(-2.5 + 2 * k) * p.pitch - 20 mm for k in 0..2], at = -hand * (p.log_out - p.face - 7 mm), across = even_up - p.log_up, count = 1 }
+  even_pipes = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.log_up - even_up, 0 mm, out]], d = 38 mm, bend = 28 mm }
+  join even_pipes on log.end { lift = [(-2.5 + 2 * k) * p.pitch + 14 mm for k in 0..2], at = -hand * out, across = even_up - p.log_up, yaw = hand * 90 deg, count = 1 }
+  cut even_ways = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.log_up - even_up, 0 mm, out]], d = 33 mm, bend = 28 mm }
+  join even_ways on log.end { lift = [(-2.5 + 2 * k) * p.pitch + 14 mm for k in 0..2], at = -hand * out, across = even_up - p.log_up, yaw = hand * 90 deg, count = 1 }
+  cut even_slots = extrude { length = 61 mm, outline = slot }
+  join even_slots on log.end { lift = [(-2.5 + 2 * k) * p.pitch - 16.5 mm for k in 0..2], at = -hand * (p.log_out - p.face - 5 mm), across = even_up - p.log_up, count = 1, open = true }
+
+  neck = cylinder { d = 41 mm, length = p.log_up - p.turbo_up - 75 mm }
+  join neck on log.end { lift = exit, yaw = 90 deg, tilt = 90 deg, count = 1 }
+  flange = cylinder { d = 62 mm, length = 8 mm }
+  join flange on log.end { lift = exit, across = p.turbo_up + 83 mm - p.log_up, yaw = 90 deg, tilt = 90 deg, count = 1 }
+  cut throat = cylinder { d = 34 mm, length = p.log_up - p.turbo_up - 73 mm }
+  join throat on log.end { lift = exit, yaw = 90 deg, tilt = 90 deg, count = 1, open = true }
+}
+
+export part intake_manifold {
+  name = "Intake manifold"
+  about = "eight runners from one plenum, fed by a turbo at each end"
+  material = "Aluminium"
+  in hand: number
+  in odd_up: length
+  in even_up: length
+
+  let p = plan {}
+  let out = p.plenum_out - p.face - 12.5 mm
+  let plate = [[-7, -20], [7, -20], [7, 20], [-7, 20]] mm
+  let slot = [[-7, -13.5], [6, -13.5], [6, 13.5], [-7, 13.5]] mm
+
+  log = cylinder { d = 64 mm, length = 8 * p.pitch - 28 mm }
+  cut hollow = cylinder { d = 50 mm, length = 8 * p.pitch - 28 mm }
+  join hollow on log.end { lift = 28 mm - 8 * p.pitch, count = 1, open = true }
+
+  odd_plates = extrude { length = 68 mm, outline = plate }
+  join odd_plates on log.end { lift = [(-7.5 + 2 * k) * p.pitch - 20 mm for k in 0..4], at = -hand * (p.plenum_out - p.face - 7 mm), across = odd_up - p.plenum_up, count = 1 }
+  odd_pipes = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.plenum_up - odd_up, 0 mm, out]], d = 38 mm, bend = 28 mm }
+  join odd_pipes on log.end { lift = [(-7.5 + 2 * k) * p.pitch + 14 mm for k in 0..4], at = -hand * out, across = odd_up - p.plenum_up, yaw = hand * 90 deg, count = 1 }
+  cut odd_ways = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.plenum_up - odd_up, 0 mm, out]], d = 33 mm, bend = 28 mm }
+  join odd_ways on log.end { lift = [(-7.5 + 2 * k) * p.pitch + 14 mm for k in 0..4], at = -hand * out, across = odd_up - p.plenum_up, yaw = hand * 90 deg, count = 1 }
+  cut odd_slots = extrude { length = 61 mm, outline = slot }
+  join odd_slots on log.end { lift = [(-7.5 + 2 * k) * p.pitch - 16.5 mm for k in 0..4], at = -hand * (p.plenum_out - p.face - 5 mm), across = odd_up - p.plenum_up, count = 1, open = true }
+
+  even_plates = extrude { length = 68 mm, outline = plate }
+  join even_plates on log.end { lift = [(-6.5 + 2 * k) * p.pitch - 20 mm for k in 0..4], at = -hand * (p.plenum_out - p.face - 7 mm), across = even_up - p.plenum_up, count = 1 }
+  even_pipes = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.plenum_up - even_up, 0 mm, out]], d = 38 mm, bend = 28 mm }
+  join even_pipes on log.end { lift = [(-6.5 + 2 * k) * p.pitch + 14 mm for k in 0..4], at = -hand * out, across = even_up - p.plenum_up, yaw = hand * 90 deg, count = 1 }
+  cut even_ways = sweep { path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [p.plenum_up - even_up, 0 mm, out]], d = 33 mm, bend = 28 mm }
+  join even_ways on log.end { lift = [(-6.5 + 2 * k) * p.pitch + 14 mm for k in 0..4], at = -hand * out, across = even_up - p.plenum_up, yaw = hand * 90 deg, count = 1 }
+  cut even_slots = extrude { length = 61 mm, outline = slot }
+  join even_slots on log.end { lift = [(-6.5 + 2 * k) * p.pitch - 16.5 mm for k in 0..4], at = -hand * (p.plenum_out - p.face - 5 mm), across = even_up - p.plenum_up, count = 1, open = true }
+}
+
+export part charge_pipe {
+  name = "Charge pipe"
+  about = "from one compressor up over the bank and into one end of the plenum"
+  material = "Aluminium"
+  in hand: number
+  in way: number
+  let p = plan {}
+  let rise = p.charge_up - p.turbo_up - 75 mm
+  let over = p.log_out + p.plenum_out
+  let drop = p.plenum_up - p.turbo_up - 75 mm
+  let line = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, rise], [hand * over, 0 mm, rise], [hand * over, 0 mm, drop], [hand * over, way * 59 mm, drop]]
+  let base = 8 mm
+  flange = cylinder { d = 62 mm, length = base }
+  pipe = sweep { path = line, d = 56 mm, bend = 42 mm }
+  join pipe on flange.end { lift = -base, count = 1 }
+  cut way_through = sweep { path = line, d = 50 mm, bend = 42 mm }
+  join way_through on flange.end { lift = -base, count = 1, open = true }
+}
+
+export part down_pipe {
+  name = "Exhaust down pipe"
+  material = "Steel"
+  collar = tube { d = 78 mm, bore = 62 mm, length = 6 mm }
+  pipe = sweep { path = [[0, 0, 0], [0, 0, 70], [-150, 0, 70]] mm, d = 68 mm, bore = 62 mm, bend = 60 mm }
+  join pipe on collar.end { lift = -1 mm, count = 1 }
+}

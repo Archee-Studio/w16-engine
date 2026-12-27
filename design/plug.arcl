@@ -1,0 +1,19 @@
+arc 0.1.0
+
+export part plug {
+  name = "Spark plug"
+  material = "Steel"
+  thread = cylinder { d = 10 mm, length = 25 mm, start_chamfer = 1 mm }
+  hexagon = extrude { length = 12 mm, outline = [polar(8 mm, 0 deg), polar(8 mm, 60 deg), polar(8 mm, 120 deg), polar(8 mm, 180 deg), polar(8 mm, 240 deg), polar(8 mm, 300 deg)] }
+  join hexagon on thread.end
+  tip = cylinder { d = 3 mm, length = 3 mm }
+  join tip on thread.start
+}
+
+export part coil {
+  name = "Ignition coil"
+  mass = 0.15 kg
+  boot = tube { d = 18 mm, bore = 9 mm, length = 78 mm }
+  top = cylinder { d = 20 mm, length = 24 mm, end_chamfer = 3 mm }
+  join top on boot.end
+}

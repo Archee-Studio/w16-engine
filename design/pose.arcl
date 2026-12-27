@@ -1,0 +1,32 @@
+arc 0.1.0
+
+use ./plan
+
+export part pose {
+  about = "where one cylinder stands at a crank angle"
+  in turn: angle
+  in pin: number
+  in fires: angle
+  in pin_at: angle
+  in bank: angle
+  in row: number
+  in side: number
+
+  let p = plan {}
+  x = (pin - 0.5) * p.pitch + side * p.apart
+  let axis = row * p.lean
+  let throw = pin_at + turn - bank
+  let top = pin_at + fires - bank - axis
+  let top_h = p.crank_r * cos(top) + sqrt(p.rod_l^2 - (row * p.offset - p.crank_r * sin(top))^2)
+  check abs(top_h - p.highest) <= 0.001 mm, "the piston is at the top of its stroke at its firing angle"
+  let swing = asin((row * p.offset - p.crank_r * sin(throw - axis)) / p.rod_l)
+  h = p.crank_r * cos(throw - axis) + p.rod_l * cos(swing)
+  up = (h - p.skirt) * cos(p.lean) - p.offset * sin(p.lean)
+  out = -row * (p.offset * cos(p.lean) + (h - p.skirt) * sin(p.lean))
+  wrist_up = h * cos(p.lean) - p.offset * sin(p.lean)
+  wrist_out = -row * (p.offset * cos(p.lean) + h * sin(p.lean))
+  tilt = -90 deg - axis
+  rod = axis + swing
+  crown_up = (h + p.crown) * cos(p.lean) - p.offset * sin(p.lean)
+  check crown_up <= p.deck - p.squish + 0.001 mm, "the piston keeps its gap to the head"
+}

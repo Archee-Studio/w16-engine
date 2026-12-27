@@ -1,0 +1,29 @@
+arc 0.1.0
+
+export part flywheel {
+  name = "Flywheel"
+  material = "Steel"
+  body = revolve { outline = [[0, 0], [0, 140], [6, 140], [6, 128], [10, 128], [10, 60], [14, 56], [14, 0]] mm }
+  cut screws = cylinder { d = 11 mm, length = 20 mm }
+  join screws in body.start { across = 36 mm, count = 8 }
+  cut holes = cylinder { d = 24 mm, length = 20 mm }
+  join holes in body.start { across = 94 mm, count = 12 }
+}
+
+export part damper {
+  name = "Crank damper"
+  material = "Steel"
+  body = revolve { outline = [[0, 11.02], [0, 30], [4, 34], [4, 66], [0, 70], [0, 78], [5, 78], [8, 74], [11, 78], [14, 74], [17, 78], [20, 78], [20, 70], [14, 66], [14, 34], [20, 30], [20, 11.02]] mm }
+  cut holes = cylinder { d = 16 mm, length = 24 mm }
+  join holes on body.end { lift = -22 mm, across = 50 mm, count = 8 }
+}
+
+export part damper_bolt {
+  name = "Damper bolt with washer"
+  material = "Steel"
+  washer = cylinder { d = 34 mm, length = 5 mm }
+  head = cylinder { d = 19 mm, length = 8 mm }
+  join head on washer.start
+  shank = cylinder { d = 12 mm, length = 35 mm }
+  join shank on washer.end
+}

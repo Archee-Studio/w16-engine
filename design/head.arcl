@@ -1,0 +1,74 @@
+arc 0.1.0
+
+use ./plan
+use ./valve
+
+export part head {
+  name = "Cylinder head"
+  about = "one wide head over both rows of a bank; every valve, guide, spring seat, port and plug has its own bore"
+  material = "Aluminium"
+  in outline: list
+  in intake: number
+
+  let p = plan {}
+  let plus_d = if(intake > 0, p.intake_d, p.exhaust_d)
+  let minus_d = if(intake > 0, p.exhaust_d, p.intake_d)
+  let plus_throat = 0.875 * plus_d
+  let minus_throat = 0.875 * minus_d
+  let odd_plus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = 1, cam = 1 }
+  let odd_minus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = 1, cam = -1 }
+  let even_plus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = -1, cam = 1 }
+  let even_minus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = -1, cam = -1 }
+
+  core = extrude { length = 8 * p.pitch + 29 mm, outline = outline }
+
+  cut odd_plugs = cylinder { d = 10.1 mm, length = 40 mm }
+  join odd_plugs on core.end { lift = [(-7.5 + 2 * k) * p.pitch - 14.5 mm for k in 0..4], across = p.seat - 12 mm * cos(p.plug_lean), at = -(p.plug_out + 12 mm * sin(p.plug_lean)), yaw = 90 deg, tilt = -90 deg + p.plug_lean, count = 1, open = true }
+  cut odd_wells = cylinder { d = 20.5 mm, length = 90 mm }
+  join odd_wells on core.end { lift = [(-7.5 + 2 * k) * p.pitch - 14.5 mm for k in 0..4], across = p.seat + 22 mm * cos(p.plug_lean), at = -(p.plug_out - 22 mm * sin(p.plug_lean)), yaw = 90 deg, tilt = -90 deg + p.plug_lean, count = 1, open = true }
+  cut odd_plus_seats = cylinder { d = plus_d + 1.6 mm, length = 18.55 mm + (plus_d - plus_throat) / 2 * 5.5 mm / (plus_d / 2 - 6 mm) }
+  join odd_plus_seats on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (-16 mm) * cos(odd_plus.lean), at = odd_plus.out - (-16 mm) * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1, open = true }
+  cut odd_plus_throats = cylinder { d = plus_throat, length = 24 mm }
+  join odd_plus_throats on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (0 mm) * cos(odd_plus.lean), at = odd_plus.out - (0 mm) * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1, open = true }
+  cut odd_plus_guides = cylinder { d = 11.04 mm, length = odd_plus.foot }
+  join odd_plus_guides on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (10 mm) * cos(odd_plus.lean), at = odd_plus.out - (10 mm) * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1, open = true }
+  cut odd_plus_springs = cylinder { d = 34.6 mm, length = 60 mm }
+  join odd_plus_springs on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (odd_plus.foot) * cos(odd_plus.lean), at = odd_plus.out - (odd_plus.foot) * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1, open = true }
+  cut odd_plus_ports = cylinder { d = plus_throat - 1 mm, length = 200 mm }
+  join odd_plus_ports on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 14 mm * cos(odd_plus.lean), at = odd_plus.out - 14 mm * sin(odd_plus.lean), yaw = 90 deg, tilt = -90 deg - (90 deg - p.port_rise), count = 1, open = true }
+  cut odd_minus_seats = cylinder { d = minus_d + 1.6 mm, length = 18.55 mm + (minus_d - minus_throat) / 2 * 5.5 mm / (minus_d / 2 - 6 mm) }
+  join odd_minus_seats on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (-16 mm) * cos(odd_minus.lean), at = odd_minus.out - (-16 mm) * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1, open = true }
+  cut odd_minus_throats = cylinder { d = minus_throat, length = 24 mm }
+  join odd_minus_throats on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (0 mm) * cos(odd_minus.lean), at = odd_minus.out - (0 mm) * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1, open = true }
+  cut odd_minus_guides = cylinder { d = 11.04 mm, length = odd_minus.foot }
+  join odd_minus_guides on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (10 mm) * cos(odd_minus.lean), at = odd_minus.out - (10 mm) * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1, open = true }
+  cut odd_minus_springs = cylinder { d = 34.6 mm, length = 60 mm }
+  join odd_minus_springs on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (odd_minus.foot) * cos(odd_minus.lean), at = odd_minus.out - (odd_minus.foot) * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1, open = true }
+  cut odd_minus_ports = cylinder { d = minus_throat - 1 mm, length = 200 mm }
+  join odd_minus_ports on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 14 mm * cos(odd_minus.lean), at = odd_minus.out - 14 mm * sin(odd_minus.lean), yaw = 90 deg, tilt = -90 deg + (90 deg - p.port_rise), count = 1, open = true }
+
+  cut even_plugs = cylinder { d = 10.1 mm, length = 40 mm }
+  join even_plugs on core.end { lift = [(-6.5 + 2 * k) * p.pitch - 14.5 mm for k in 0..4], across = p.seat - 12 mm * cos(p.plug_lean), at = (p.plug_out + 12 mm * sin(p.plug_lean)), yaw = 90 deg, tilt = -90 deg - p.plug_lean, count = 1, open = true }
+  cut even_wells = cylinder { d = 20.5 mm, length = 90 mm }
+  join even_wells on core.end { lift = [(-6.5 + 2 * k) * p.pitch - 14.5 mm for k in 0..4], across = p.seat + 22 mm * cos(p.plug_lean), at = (p.plug_out - 22 mm * sin(p.plug_lean)), yaw = 90 deg, tilt = -90 deg - p.plug_lean, count = 1, open = true }
+  cut even_plus_seats = cylinder { d = plus_d + 1.6 mm, length = 18.55 mm + (plus_d - plus_throat) / 2 * 5.5 mm / (plus_d / 2 - 6 mm) }
+  join even_plus_seats on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (-16 mm) * cos(even_plus.lean), at = even_plus.out - (-16 mm) * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1, open = true }
+  cut even_plus_throats = cylinder { d = plus_throat, length = 24 mm }
+  join even_plus_throats on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (0 mm) * cos(even_plus.lean), at = even_plus.out - (0 mm) * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1, open = true }
+  cut even_plus_guides = cylinder { d = 11.04 mm, length = even_plus.foot }
+  join even_plus_guides on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (10 mm) * cos(even_plus.lean), at = even_plus.out - (10 mm) * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1, open = true }
+  cut even_plus_springs = cylinder { d = 34.6 mm, length = 60 mm }
+  join even_plus_springs on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (even_plus.foot) * cos(even_plus.lean), at = even_plus.out - (even_plus.foot) * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1, open = true }
+  cut even_plus_ports = cylinder { d = plus_throat - 1 mm, length = 200 mm }
+  join even_plus_ports on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 14 mm * cos(even_plus.lean), at = even_plus.out - 14 mm * sin(even_plus.lean), yaw = 90 deg, tilt = -90 deg - (90 deg - p.port_rise), count = 1, open = true }
+  cut even_minus_seats = cylinder { d = minus_d + 1.6 mm, length = 18.55 mm + (minus_d - minus_throat) / 2 * 5.5 mm / (minus_d / 2 - 6 mm) }
+  join even_minus_seats on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (-16 mm) * cos(even_minus.lean), at = even_minus.out - (-16 mm) * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1, open = true }
+  cut even_minus_throats = cylinder { d = minus_throat, length = 24 mm }
+  join even_minus_throats on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (0 mm) * cos(even_minus.lean), at = even_minus.out - (0 mm) * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1, open = true }
+  cut even_minus_guides = cylinder { d = 11.04 mm, length = even_minus.foot }
+  join even_minus_guides on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (10 mm) * cos(even_minus.lean), at = even_minus.out - (10 mm) * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1, open = true }
+  cut even_minus_springs = cylinder { d = 34.6 mm, length = 60 mm }
+  join even_minus_springs on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + (even_minus.foot) * cos(even_minus.lean), at = even_minus.out - (even_minus.foot) * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1, open = true }
+  cut even_minus_ports = cylinder { d = minus_throat - 1 mm, length = 200 mm }
+  join even_minus_ports on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 14 mm * cos(even_minus.lean), at = even_minus.out - 14 mm * sin(even_minus.lean), yaw = 90 deg, tilt = -90 deg + (90 deg - p.port_rise), count = 1, open = true }
+}

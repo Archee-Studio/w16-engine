@@ -1,0 +1,66 @@
+arc 0.1.0
+
+use ./plan
+use ./valve
+
+export part carrier {
+  name = "Cam carrier"
+  about = "guides the 32 followers of a bank and carries its two camshafts"
+  material = "Aluminium"
+  in outline: list
+
+  let p = plan {}
+  let odd_plus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = 1, cam = 1 }
+  let odd_minus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = 1, cam = -1 }
+  let even_plus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = -1, cam = 1 }
+  let even_minus = valve_pose { turn = 0 deg, fires = 0 deg, peak = 180 deg, row = -1, cam = -1 }
+
+  core = extrude { length = 8 * p.pitch + 29 mm, outline = outline }
+  towers = extrude { length = 14 mm, outline = [[-58, 326], [58, 326], [58, 356], [-58, 356]] mm }
+  join towers on core.end { lift = [(-8 + k) * p.pitch - 21.5 mm for k in 0..9], count = 1 }
+  cut lanes = cylinder { d = 52 mm, length = 58 mm }
+  join lanes on core.end { lift = [(-8 + k) * p.pitch - 7 mm for k in 0..8], across = p.cam_up, at = -p.cam_out, count = 1, open = true }
+  cut lanes_far = cylinder { d = 52 mm, length = 58 mm }
+  join lanes_far on core.end { lift = [(-8 + k) * p.pitch - 7 mm for k in 0..8], across = p.cam_up, at = p.cam_out, count = 1, open = true }
+  cut bearings = cylinder { d = 26.1 mm, length = 700 mm }
+  join bearings on core.end { lift = -650 mm, across = p.cam_up, at = [-p.cam_out, p.cam_out], count = 1, open = true }
+  cut odd_wells = cylinder { d = 21 mm, length = 90 mm }
+  join odd_wells on core.end { lift = [(-7.5 + 2 * k) * p.pitch - 14.5 mm for k in 0..4], across = p.seat + 50 mm * cos(p.plug_lean), at = -(p.plug_out - 50 mm * sin(p.plug_lean)), yaw = 90 deg, tilt = -90 deg + p.plug_lean, count = 1, open = true }
+  cut odd_plus_bores = cylinder { d = 33.06 mm, length = 80 mm }
+  join odd_plus_bores on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 50 mm * cos(odd_plus.lean), at = odd_plus.out - 50 mm * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1, open = true }
+  cut odd_minus_bores = cylinder { d = 33.06 mm, length = 80 mm }
+  join odd_minus_bores on core.end { lift = [(-7.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 50 mm * cos(odd_minus.lean), at = odd_minus.out - 50 mm * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1, open = true }
+  cut even_wells = cylinder { d = 21 mm, length = 90 mm }
+  join even_wells on core.end { lift = [(-6.5 + 2 * k) * p.pitch - 14.5 mm for k in 0..4], across = p.seat + 50 mm * cos(p.plug_lean), at = (p.plug_out - 50 mm * sin(p.plug_lean)), yaw = 90 deg, tilt = -90 deg - p.plug_lean, count = 1, open = true }
+  cut even_plus_bores = cylinder { d = 33.06 mm, length = 80 mm }
+  join even_plus_bores on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 50 mm * cos(even_plus.lean), at = even_plus.out - 50 mm * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1, open = true }
+  cut even_minus_bores = cylinder { d = 33.06 mm, length = 80 mm }
+  join even_minus_bores on core.end { lift = [(-6.5 + 2 * floor(k / 2, 1)) * p.pitch - 14.5 mm + (2 * k - 4 * floor(k / 2, 1) - 1) * p.valve_half for k in 0..8], across = p.seat + 50 mm * cos(even_minus.lean), at = even_minus.out - 50 mm * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1, open = true }
+  cut threads_one = cylinder { d = 5.5 mm, length = 40 mm }
+  join threads_one on core.end { lift = [(-8.5 + k) * p.pitch + 22 mm for k in 0..9], across = p.cam_up - 11 mm, at = -p.cam_out - 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1, open = true }
+  cut threads_two = cylinder { d = 5.5 mm, length = 40 mm }
+  join threads_two on core.end { lift = [(-8.5 + k) * p.pitch + 22 mm for k in 0..9], across = p.cam_up - 11 mm, at = -p.cam_out + 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1, open = true }
+  cut threads_three = cylinder { d = 5.5 mm, length = 40 mm }
+  join threads_three on core.end { lift = [(-8.5 + k) * p.pitch + 22 mm for k in 0..9], across = p.cam_up - 11 mm, at = p.cam_out - 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1, open = true }
+  cut threads_four = cylinder { d = 5.5 mm, length = 40 mm }
+  join threads_four on core.end { lift = [(-8.5 + k) * p.pitch + 22 mm for k in 0..9], across = p.cam_up - 11 mm, at = p.cam_out + 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1, open = true }
+}
+
+export part cam_cap {
+  name = "Cam bearing cap"
+  material = "Aluminium"
+  let p = plan {}
+  body = extrude { length = 14 mm, outline = [[-24, 0], [24, 0], [24, 9], [15, 9], [12, 20, 5], [-12, 20, 5], [-15, 9], [-24, 9]] mm }
+  cut bearing = cylinder { d = 26.1 mm, length = 20 mm }
+  join bearing on body.end { lift = -17 mm, count = 1, open = true }
+  cut holes = cylinder { d = 5.5 mm, length = 40 mm }
+  join holes on body.end { lift = -7 mm, at = [-19.5 mm, 19.5 mm], across = -5 mm, yaw = 90 deg, tilt = -90 deg, count = 1, open = true }
+}
+
+export part cap_screw {
+  name = "Cam cap screw"
+  material = "Steel"
+  head = cylinder { d = 8 mm, length = 5 mm }
+  shank = cylinder { d = 5.4 mm, length = 18 mm }
+  join shank on head.end
+}

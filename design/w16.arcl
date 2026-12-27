@@ -1,0 +1,488 @@
+arc 0.1.0
+
+use ./plan
+use ./pose
+use ./crank
+use ./piston
+use ./block
+use ./rod
+use ./shell
+use ./valve
+use ./cam
+use ./head
+use ./carrier
+use ./plug
+use ./wheel
+use ./turbo
+use ./pipes
+
+part seal_plate {
+  name = "Front seal carrier"
+  material = "Aluminium"
+  body = tube { d = 110 mm, bore = 63 mm, length = 9 mm }
+}
+
+export part w16 {
+  name = "W16 engine, 8 litres, four turbos"
+  in turn = 0 deg
+  in spin = 0 deg
+
+  plan = plan {}
+  front = seal_plate {}
+  crank = crank {}
+  join crank.nose on front.body.start { lift = -80 mm, angle = turn, count = 1 }
+
+  block = block {}
+  join block.core on front.body.start { lift = 0 mm, count = 1 }
+
+  cap_first = main_cap { wide = 8.5 mm }
+  join cap_first on front.body.start { lift = 0 mm, count = 1 }
+
+  caps = main_cap { wide = 17 mm }
+  join caps on front.body.start { lift = [(1 + k) * plan.pitch - 8.5 mm for k in 0..8], count = 1 }
+
+  upper_first = shell { inner = 62.06 mm, outer = 65.96 mm, wide = 7.5 mm }
+  join upper_first on front.body.start { lift = 0 mm, angle = 0 deg, count = 1 }
+
+  lower_first = shell { inner = 62.06 mm, outer = 65.96 mm, wide = 7.5 mm }
+  join lower_first on front.body.start { lift = 0 mm, angle = 180 deg, count = 1 }
+
+  uppers = shell { inner = 62.06 mm, outer = 65.96 mm, wide = 15 mm }
+  join uppers on front.body.start { lift = [(1 + k) * plan.pitch - 7.5 mm for k in 0..8], angle = 0 deg, count = 1 }
+
+  lowers = shell { inner = 62.06 mm, outer = 65.96 mm, wide = 15 mm }
+  join lowers on front.body.start { lift = [(1 + k) * plan.pitch - 7.5 mm for k in 0..8], angle = 180 deg, count = 1 }
+
+  flywheel = flywheel {}
+  join flywheel on front.body.start { lift = 8 * plan.pitch + 25.5 mm, angle = turn, count = 1 }
+  damper = damper {}
+  join damper on front.body.start { lift = -78 mm, angle = turn, count = 1 }
+  damper_bolt = damper_bolt {}
+  join damper_bolt.washer on front.body.start { lift = -85.05 mm, angle = turn, count = 1 }
+
+  head_left = head { intake = 1, outline = [[-plan.face, plan.deck], [plan.face, plan.deck], [plan.face, 296 mm], [plan.face - 4 mm, 300 mm], [4 mm - plan.face, 300 mm], [-plan.face, 296 mm]] }
+  join head_left on front.body.start { around = plan.left, lift = -23.5 mm, count = 1 }
+  carrier_left = carrier { outline = [[-80, 300], [-70, 300], [-70, 312], [70, 312], [70, 300], [80, 300], [80, 331], [-80, 331]] mm }
+  join carrier_left on front.body.start { around = plan.left, lift = -23.5 mm, count = 1 }
+
+  intake_cam_left = camshaft { cam = 1, peak = plan.peak_in, shift = -9 mm, fires_one = plan.fire1, fires_two = plan.fire2, fires_three = plan.fire3, fires_four = plan.fire4, fires_five = plan.fire5, fires_six = plan.fire6, fires_seven = plan.fire7, fires_eight = plan.fire8 }
+  join intake_cam_left.nose on front.body.start { around = plan.left, across = plan.cam_up, at = -plan.cam_out, lift = -60 mm, angle = turn / 2, count = 1 }
+  intake_wheel_left = cam_wheel {}
+  join intake_wheel_left on front.body.start { around = plan.left, across = plan.cam_up, at = -plan.cam_out, lift = -38 mm, angle = turn / 2, count = 1 }
+  intake_caps_left = cam_cap {}
+  join intake_caps_left on front.body.start { around = plan.left, across = plan.cam_up, at = -plan.cam_out, lift = [(0 + k) * plan.pitch - 16 mm for k in 0..9], count = 1 }
+  intake_screws_left = cap_screw {}
+  join intake_screws_left on front.body.start { around = plan.left, across = plan.cam_up + 14 mm, at = -plan.cam_out - 19.5 mm, lift = [(0 + k) * plan.pitch - 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+  intake_far_screws_left = cap_screw {}
+  join intake_far_screws_left on front.body.start { around = plan.left, across = plan.cam_up + 14 mm, at = -plan.cam_out + 19.5 mm, lift = [(0 + k) * plan.pitch - 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+
+  exhaust_cam_left = camshaft { cam = -1, peak = plan.peak_out, shift = -9 mm, fires_one = plan.fire1, fires_two = plan.fire2, fires_three = plan.fire3, fires_four = plan.fire4, fires_five = plan.fire5, fires_six = plan.fire6, fires_seven = plan.fire7, fires_eight = plan.fire8 }
+  join exhaust_cam_left.nose on front.body.start { around = plan.left, across = plan.cam_up, at = plan.cam_out, lift = -60 mm, angle = turn / 2, count = 1 }
+  exhaust_wheel_left = cam_wheel {}
+  join exhaust_wheel_left on front.body.start { around = plan.left, across = plan.cam_up, at = plan.cam_out, lift = -38 mm, angle = turn / 2, count = 1 }
+  exhaust_caps_left = cam_cap {}
+  join exhaust_caps_left on front.body.start { around = plan.left, across = plan.cam_up, at = plan.cam_out, lift = [(0 + k) * plan.pitch - 16 mm for k in 0..9], count = 1 }
+  exhaust_screws_left = cap_screw {}
+  join exhaust_screws_left on front.body.start { around = plan.left, across = plan.cam_up + 14 mm, at = plan.cam_out - 19.5 mm, lift = [(0 + k) * plan.pitch - 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+  exhaust_far_screws_left = cap_screw {}
+  join exhaust_far_screws_left on front.body.start { around = plan.left, across = plan.cam_up + 14 mm, at = plan.cam_out + 19.5 mm, lift = [(0 + k) * plan.pitch - 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+
+  belt_left = band {}
+  join belt_left on front.body.start { around = plan.left, lift = -37.5 mm, count = 1 }
+  drive_left = crank_wheel {}
+  join drive_left on front.body.start { lift = -38 mm, angle = turn, count = 1 }
+
+  head_right = head { intake = -1, outline = [[-plan.face, plan.deck], [plan.face, plan.deck], [plan.face, 296 mm], [plan.face - 4 mm, 300 mm], [4 mm - plan.face, 300 mm], [-plan.face, 296 mm]] }
+  join head_right on front.body.start { around = plan.right, lift = -5.5 mm, count = 1 }
+  carrier_right = carrier { outline = [[-80, 300], [-70, 300], [-70, 312], [70, 312], [70, 300], [80, 300], [80, 331], [-80, 331]] mm }
+  join carrier_right on front.body.start { around = plan.right, lift = -5.5 mm, count = 1 }
+
+  intake_cam_right = camshaft { cam = -1, peak = plan.peak_in, shift = 9 mm, fires_one = plan.fire9, fires_two = plan.fire10, fires_three = plan.fire11, fires_four = plan.fire12, fires_five = plan.fire13, fires_six = plan.fire14, fires_seven = plan.fire15, fires_eight = plan.fire16 }
+  join intake_cam_right.nose on front.body.start { around = plan.right, across = plan.cam_up, at = plan.cam_out, lift = -60 mm, angle = turn / 2, count = 1 }
+  intake_wheel_right = cam_wheel {}
+  join intake_wheel_right on front.body.start { around = plan.right, across = plan.cam_up, at = plan.cam_out, lift = -54 mm, angle = turn / 2, count = 1 }
+  intake_caps_right = cam_cap {}
+  join intake_caps_right on front.body.start { around = plan.right, across = plan.cam_up, at = plan.cam_out, lift = [(0 + k) * plan.pitch + 2 mm for k in 0..9], count = 1 }
+  intake_screws_right = cap_screw {}
+  join intake_screws_right on front.body.start { around = plan.right, across = plan.cam_up + 14 mm, at = plan.cam_out - 19.5 mm, lift = [(0 + k) * plan.pitch + 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+  intake_far_screws_right = cap_screw {}
+  join intake_far_screws_right on front.body.start { around = plan.right, across = plan.cam_up + 14 mm, at = plan.cam_out + 19.5 mm, lift = [(0 + k) * plan.pitch + 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+
+  exhaust_cam_right = camshaft { cam = 1, peak = plan.peak_out, shift = 9 mm, fires_one = plan.fire9, fires_two = plan.fire10, fires_three = plan.fire11, fires_four = plan.fire12, fires_five = plan.fire13, fires_six = plan.fire14, fires_seven = plan.fire15, fires_eight = plan.fire16 }
+  join exhaust_cam_right.nose on front.body.start { around = plan.right, across = plan.cam_up, at = -plan.cam_out, lift = -60 mm, angle = turn / 2, count = 1 }
+  exhaust_wheel_right = cam_wheel {}
+  join exhaust_wheel_right on front.body.start { around = plan.right, across = plan.cam_up, at = -plan.cam_out, lift = -54 mm, angle = turn / 2, count = 1 }
+  exhaust_caps_right = cam_cap {}
+  join exhaust_caps_right on front.body.start { around = plan.right, across = plan.cam_up, at = -plan.cam_out, lift = [(0 + k) * plan.pitch + 2 mm for k in 0..9], count = 1 }
+  exhaust_screws_right = cap_screw {}
+  join exhaust_screws_right on front.body.start { around = plan.right, across = plan.cam_up + 14 mm, at = -plan.cam_out - 19.5 mm, lift = [(0 + k) * plan.pitch + 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+  exhaust_far_screws_right = cap_screw {}
+  join exhaust_far_screws_right on front.body.start { around = plan.right, across = plan.cam_up + 14 mm, at = -plan.cam_out + 19.5 mm, lift = [(0 + k) * plan.pitch + 9 mm for k in 0..9], yaw = 90 deg, tilt = 90 deg, count = 1 }
+
+  belt_right = band {}
+  join belt_right on front.body.start { around = plan.right, lift = -53.5 mm, count = 1 }
+  drive_right = crank_wheel {}
+  join drive_right on front.body.start { lift = -54 mm, angle = turn, count = 1 }
+
+  c1 = pose { turn = turn, pin = 1, fires = plan.fire1, pin_at = plan.pin1, bank = plan.left, row = 1, side = -1 }
+  piston1 = piston { row = 1 }
+  join piston1 on front.body.start { around = plan.left, across = c1.up, at = c1.out, lift = c1.x, yaw = 90 deg, tilt = c1.tilt, count = 1 }
+  rod1 = rod {}
+  join rod1 on front.body.start { around = plan.left, across = c1.wrist_up, at = c1.wrist_out, lift = c1.x - plan.rod_w / 2, angle = c1.rod, count = 1 }
+  plug1 = plug {}
+  join plug1.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c1.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil1 = coil {}
+  join coil1 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c1.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in1 = valve_pose { turn = turn, fires = plan.fire1, peak = plan.peak_in, row = 1, cam = 1 }
+  valves_in1 = valve { d = plan.intake_d, long = in1.long }
+  join valves_in1 on front.body.start { around = plan.left, across = in1.up, at = in1.out, lift = [c1.x - plan.valve_half, c1.x + plan.valve_half], yaw = 90 deg, tilt = in1.tilt, count = 1 }
+  springs_in1 = spring_pack { tall = 41.4 mm - in1.lift }
+  join springs_in1.guide on front.body.start { around = plan.left, across = in1.guide_up, at = in1.guide_out, lift = [c1.x - plan.valve_half, c1.x + plan.valve_half], yaw = 90 deg, tilt = in1.tilt, count = 1 }
+  out1 = valve_pose { turn = turn, fires = plan.fire1, peak = plan.peak_out, row = 1, cam = -1 }
+  valves_out1 = valve { d = plan.exhaust_d, long = out1.long }
+  join valves_out1 on front.body.start { around = plan.left, across = out1.up, at = out1.out, lift = [c1.x - plan.valve_half, c1.x + plan.valve_half], yaw = 90 deg, tilt = out1.tilt, count = 1 }
+  springs_out1 = spring_pack { tall = 41.4 mm - out1.lift }
+  join springs_out1.guide on front.body.start { around = plan.left, across = out1.guide_up, at = out1.guide_out, lift = [c1.x - plan.valve_half, c1.x + plan.valve_half], yaw = 90 deg, tilt = out1.tilt, count = 1 }
+
+  c2 = pose { turn = turn, pin = 2, fires = plan.fire2, pin_at = plan.pin2, bank = plan.left, row = -1, side = -1 }
+  piston2 = piston { row = -1 }
+  join piston2 on front.body.start { around = plan.left, across = c2.up, at = c2.out, lift = c2.x, yaw = 90 deg, tilt = c2.tilt, count = 1 }
+  rod2 = rod {}
+  join rod2 on front.body.start { around = plan.left, across = c2.wrist_up, at = c2.wrist_out, lift = c2.x - plan.rod_w / 2, angle = c2.rod, count = 1 }
+  plug2 = plug {}
+  join plug2.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c2.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil2 = coil {}
+  join coil2 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c2.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in2 = valve_pose { turn = turn, fires = plan.fire2, peak = plan.peak_in, row = -1, cam = 1 }
+  valves_in2 = valve { d = plan.intake_d, long = in2.long }
+  join valves_in2 on front.body.start { around = plan.left, across = in2.up, at = in2.out, lift = [c2.x - plan.valve_half, c2.x + plan.valve_half], yaw = 90 deg, tilt = in2.tilt, count = 1 }
+  springs_in2 = spring_pack { tall = 41.4 mm - in2.lift }
+  join springs_in2.guide on front.body.start { around = plan.left, across = in2.guide_up, at = in2.guide_out, lift = [c2.x - plan.valve_half, c2.x + plan.valve_half], yaw = 90 deg, tilt = in2.tilt, count = 1 }
+  out2 = valve_pose { turn = turn, fires = plan.fire2, peak = plan.peak_out, row = -1, cam = -1 }
+  valves_out2 = valve { d = plan.exhaust_d, long = out2.long }
+  join valves_out2 on front.body.start { around = plan.left, across = out2.up, at = out2.out, lift = [c2.x - plan.valve_half, c2.x + plan.valve_half], yaw = 90 deg, tilt = out2.tilt, count = 1 }
+  springs_out2 = spring_pack { tall = 41.4 mm - out2.lift }
+  join springs_out2.guide on front.body.start { around = plan.left, across = out2.guide_up, at = out2.guide_out, lift = [c2.x - plan.valve_half, c2.x + plan.valve_half], yaw = 90 deg, tilt = out2.tilt, count = 1 }
+
+  c3 = pose { turn = turn, pin = 3, fires = plan.fire3, pin_at = plan.pin3, bank = plan.left, row = 1, side = -1 }
+  piston3 = piston { row = 1 }
+  join piston3 on front.body.start { around = plan.left, across = c3.up, at = c3.out, lift = c3.x, yaw = 90 deg, tilt = c3.tilt, count = 1 }
+  rod3 = rod {}
+  join rod3 on front.body.start { around = plan.left, across = c3.wrist_up, at = c3.wrist_out, lift = c3.x - plan.rod_w / 2, angle = c3.rod, count = 1 }
+  plug3 = plug {}
+  join plug3.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c3.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil3 = coil {}
+  join coil3 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c3.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in3 = valve_pose { turn = turn, fires = plan.fire3, peak = plan.peak_in, row = 1, cam = 1 }
+  valves_in3 = valve { d = plan.intake_d, long = in3.long }
+  join valves_in3 on front.body.start { around = plan.left, across = in3.up, at = in3.out, lift = [c3.x - plan.valve_half, c3.x + plan.valve_half], yaw = 90 deg, tilt = in3.tilt, count = 1 }
+  springs_in3 = spring_pack { tall = 41.4 mm - in3.lift }
+  join springs_in3.guide on front.body.start { around = plan.left, across = in3.guide_up, at = in3.guide_out, lift = [c3.x - plan.valve_half, c3.x + plan.valve_half], yaw = 90 deg, tilt = in3.tilt, count = 1 }
+  out3 = valve_pose { turn = turn, fires = plan.fire3, peak = plan.peak_out, row = 1, cam = -1 }
+  valves_out3 = valve { d = plan.exhaust_d, long = out3.long }
+  join valves_out3 on front.body.start { around = plan.left, across = out3.up, at = out3.out, lift = [c3.x - plan.valve_half, c3.x + plan.valve_half], yaw = 90 deg, tilt = out3.tilt, count = 1 }
+  springs_out3 = spring_pack { tall = 41.4 mm - out3.lift }
+  join springs_out3.guide on front.body.start { around = plan.left, across = out3.guide_up, at = out3.guide_out, lift = [c3.x - plan.valve_half, c3.x + plan.valve_half], yaw = 90 deg, tilt = out3.tilt, count = 1 }
+
+  c4 = pose { turn = turn, pin = 4, fires = plan.fire4, pin_at = plan.pin4, bank = plan.left, row = -1, side = -1 }
+  piston4 = piston { row = -1 }
+  join piston4 on front.body.start { around = plan.left, across = c4.up, at = c4.out, lift = c4.x, yaw = 90 deg, tilt = c4.tilt, count = 1 }
+  rod4 = rod {}
+  join rod4 on front.body.start { around = plan.left, across = c4.wrist_up, at = c4.wrist_out, lift = c4.x - plan.rod_w / 2, angle = c4.rod, count = 1 }
+  plug4 = plug {}
+  join plug4.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c4.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil4 = coil {}
+  join coil4 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c4.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in4 = valve_pose { turn = turn, fires = plan.fire4, peak = plan.peak_in, row = -1, cam = 1 }
+  valves_in4 = valve { d = plan.intake_d, long = in4.long }
+  join valves_in4 on front.body.start { around = plan.left, across = in4.up, at = in4.out, lift = [c4.x - plan.valve_half, c4.x + plan.valve_half], yaw = 90 deg, tilt = in4.tilt, count = 1 }
+  springs_in4 = spring_pack { tall = 41.4 mm - in4.lift }
+  join springs_in4.guide on front.body.start { around = plan.left, across = in4.guide_up, at = in4.guide_out, lift = [c4.x - plan.valve_half, c4.x + plan.valve_half], yaw = 90 deg, tilt = in4.tilt, count = 1 }
+  out4 = valve_pose { turn = turn, fires = plan.fire4, peak = plan.peak_out, row = -1, cam = -1 }
+  valves_out4 = valve { d = plan.exhaust_d, long = out4.long }
+  join valves_out4 on front.body.start { around = plan.left, across = out4.up, at = out4.out, lift = [c4.x - plan.valve_half, c4.x + plan.valve_half], yaw = 90 deg, tilt = out4.tilt, count = 1 }
+  springs_out4 = spring_pack { tall = 41.4 mm - out4.lift }
+  join springs_out4.guide on front.body.start { around = plan.left, across = out4.guide_up, at = out4.guide_out, lift = [c4.x - plan.valve_half, c4.x + plan.valve_half], yaw = 90 deg, tilt = out4.tilt, count = 1 }
+
+  c5 = pose { turn = turn, pin = 5, fires = plan.fire5, pin_at = plan.pin5, bank = plan.left, row = 1, side = -1 }
+  piston5 = piston { row = 1 }
+  join piston5 on front.body.start { around = plan.left, across = c5.up, at = c5.out, lift = c5.x, yaw = 90 deg, tilt = c5.tilt, count = 1 }
+  rod5 = rod {}
+  join rod5 on front.body.start { around = plan.left, across = c5.wrist_up, at = c5.wrist_out, lift = c5.x - plan.rod_w / 2, angle = c5.rod, count = 1 }
+  plug5 = plug {}
+  join plug5.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c5.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil5 = coil {}
+  join coil5 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c5.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in5 = valve_pose { turn = turn, fires = plan.fire5, peak = plan.peak_in, row = 1, cam = 1 }
+  valves_in5 = valve { d = plan.intake_d, long = in5.long }
+  join valves_in5 on front.body.start { around = plan.left, across = in5.up, at = in5.out, lift = [c5.x - plan.valve_half, c5.x + plan.valve_half], yaw = 90 deg, tilt = in5.tilt, count = 1 }
+  springs_in5 = spring_pack { tall = 41.4 mm - in5.lift }
+  join springs_in5.guide on front.body.start { around = plan.left, across = in5.guide_up, at = in5.guide_out, lift = [c5.x - plan.valve_half, c5.x + plan.valve_half], yaw = 90 deg, tilt = in5.tilt, count = 1 }
+  out5 = valve_pose { turn = turn, fires = plan.fire5, peak = plan.peak_out, row = 1, cam = -1 }
+  valves_out5 = valve { d = plan.exhaust_d, long = out5.long }
+  join valves_out5 on front.body.start { around = plan.left, across = out5.up, at = out5.out, lift = [c5.x - plan.valve_half, c5.x + plan.valve_half], yaw = 90 deg, tilt = out5.tilt, count = 1 }
+  springs_out5 = spring_pack { tall = 41.4 mm - out5.lift }
+  join springs_out5.guide on front.body.start { around = plan.left, across = out5.guide_up, at = out5.guide_out, lift = [c5.x - plan.valve_half, c5.x + plan.valve_half], yaw = 90 deg, tilt = out5.tilt, count = 1 }
+
+  c6 = pose { turn = turn, pin = 6, fires = plan.fire6, pin_at = plan.pin6, bank = plan.left, row = -1, side = -1 }
+  piston6 = piston { row = -1 }
+  join piston6 on front.body.start { around = plan.left, across = c6.up, at = c6.out, lift = c6.x, yaw = 90 deg, tilt = c6.tilt, count = 1 }
+  rod6 = rod {}
+  join rod6 on front.body.start { around = plan.left, across = c6.wrist_up, at = c6.wrist_out, lift = c6.x - plan.rod_w / 2, angle = c6.rod, count = 1 }
+  plug6 = plug {}
+  join plug6.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c6.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil6 = coil {}
+  join coil6 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c6.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in6 = valve_pose { turn = turn, fires = plan.fire6, peak = plan.peak_in, row = -1, cam = 1 }
+  valves_in6 = valve { d = plan.intake_d, long = in6.long }
+  join valves_in6 on front.body.start { around = plan.left, across = in6.up, at = in6.out, lift = [c6.x - plan.valve_half, c6.x + plan.valve_half], yaw = 90 deg, tilt = in6.tilt, count = 1 }
+  springs_in6 = spring_pack { tall = 41.4 mm - in6.lift }
+  join springs_in6.guide on front.body.start { around = plan.left, across = in6.guide_up, at = in6.guide_out, lift = [c6.x - plan.valve_half, c6.x + plan.valve_half], yaw = 90 deg, tilt = in6.tilt, count = 1 }
+  out6 = valve_pose { turn = turn, fires = plan.fire6, peak = plan.peak_out, row = -1, cam = -1 }
+  valves_out6 = valve { d = plan.exhaust_d, long = out6.long }
+  join valves_out6 on front.body.start { around = plan.left, across = out6.up, at = out6.out, lift = [c6.x - plan.valve_half, c6.x + plan.valve_half], yaw = 90 deg, tilt = out6.tilt, count = 1 }
+  springs_out6 = spring_pack { tall = 41.4 mm - out6.lift }
+  join springs_out6.guide on front.body.start { around = plan.left, across = out6.guide_up, at = out6.guide_out, lift = [c6.x - plan.valve_half, c6.x + plan.valve_half], yaw = 90 deg, tilt = out6.tilt, count = 1 }
+
+  c7 = pose { turn = turn, pin = 7, fires = plan.fire7, pin_at = plan.pin7, bank = plan.left, row = 1, side = -1 }
+  piston7 = piston { row = 1 }
+  join piston7 on front.body.start { around = plan.left, across = c7.up, at = c7.out, lift = c7.x, yaw = 90 deg, tilt = c7.tilt, count = 1 }
+  rod7 = rod {}
+  join rod7 on front.body.start { around = plan.left, across = c7.wrist_up, at = c7.wrist_out, lift = c7.x - plan.rod_w / 2, angle = c7.rod, count = 1 }
+  plug7 = plug {}
+  join plug7.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c7.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil7 = coil {}
+  join coil7 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c7.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in7 = valve_pose { turn = turn, fires = plan.fire7, peak = plan.peak_in, row = 1, cam = 1 }
+  valves_in7 = valve { d = plan.intake_d, long = in7.long }
+  join valves_in7 on front.body.start { around = plan.left, across = in7.up, at = in7.out, lift = [c7.x - plan.valve_half, c7.x + plan.valve_half], yaw = 90 deg, tilt = in7.tilt, count = 1 }
+  springs_in7 = spring_pack { tall = 41.4 mm - in7.lift }
+  join springs_in7.guide on front.body.start { around = plan.left, across = in7.guide_up, at = in7.guide_out, lift = [c7.x - plan.valve_half, c7.x + plan.valve_half], yaw = 90 deg, tilt = in7.tilt, count = 1 }
+  out7 = valve_pose { turn = turn, fires = plan.fire7, peak = plan.peak_out, row = 1, cam = -1 }
+  valves_out7 = valve { d = plan.exhaust_d, long = out7.long }
+  join valves_out7 on front.body.start { around = plan.left, across = out7.up, at = out7.out, lift = [c7.x - plan.valve_half, c7.x + plan.valve_half], yaw = 90 deg, tilt = out7.tilt, count = 1 }
+  springs_out7 = spring_pack { tall = 41.4 mm - out7.lift }
+  join springs_out7.guide on front.body.start { around = plan.left, across = out7.guide_up, at = out7.guide_out, lift = [c7.x - plan.valve_half, c7.x + plan.valve_half], yaw = 90 deg, tilt = out7.tilt, count = 1 }
+
+  c8 = pose { turn = turn, pin = 8, fires = plan.fire8, pin_at = plan.pin8, bank = plan.left, row = -1, side = -1 }
+  piston8 = piston { row = -1 }
+  join piston8 on front.body.start { around = plan.left, across = c8.up, at = c8.out, lift = c8.x, yaw = 90 deg, tilt = c8.tilt, count = 1 }
+  rod8 = rod {}
+  join rod8 on front.body.start { around = plan.left, across = c8.wrist_up, at = c8.wrist_out, lift = c8.x - plan.rod_w / 2, angle = c8.rod, count = 1 }
+  plug8 = plug {}
+  join plug8.thread on front.body.start { around = plan.left, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c8.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil8 = coil {}
+  join coil8 on front.body.start { around = plan.left, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c8.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in8 = valve_pose { turn = turn, fires = plan.fire8, peak = plan.peak_in, row = -1, cam = 1 }
+  valves_in8 = valve { d = plan.intake_d, long = in8.long }
+  join valves_in8 on front.body.start { around = plan.left, across = in8.up, at = in8.out, lift = [c8.x - plan.valve_half, c8.x + plan.valve_half], yaw = 90 deg, tilt = in8.tilt, count = 1 }
+  springs_in8 = spring_pack { tall = 41.4 mm - in8.lift }
+  join springs_in8.guide on front.body.start { around = plan.left, across = in8.guide_up, at = in8.guide_out, lift = [c8.x - plan.valve_half, c8.x + plan.valve_half], yaw = 90 deg, tilt = in8.tilt, count = 1 }
+  out8 = valve_pose { turn = turn, fires = plan.fire8, peak = plan.peak_out, row = -1, cam = -1 }
+  valves_out8 = valve { d = plan.exhaust_d, long = out8.long }
+  join valves_out8 on front.body.start { around = plan.left, across = out8.up, at = out8.out, lift = [c8.x - plan.valve_half, c8.x + plan.valve_half], yaw = 90 deg, tilt = out8.tilt, count = 1 }
+  springs_out8 = spring_pack { tall = 41.4 mm - out8.lift }
+  join springs_out8.guide on front.body.start { around = plan.left, across = out8.guide_up, at = out8.guide_out, lift = [c8.x - plan.valve_half, c8.x + plan.valve_half], yaw = 90 deg, tilt = out8.tilt, count = 1 }
+
+  c9 = pose { turn = turn, pin = 1, fires = plan.fire9, pin_at = plan.pin1, bank = plan.right, row = 1, side = 1 }
+  piston9 = piston { row = 1 }
+  join piston9 on front.body.start { around = plan.right, across = c9.up, at = c9.out, lift = c9.x, yaw = 90 deg, tilt = c9.tilt, count = 1 }
+  rod9 = rod {}
+  join rod9 on front.body.start { around = plan.right, across = c9.wrist_up, at = c9.wrist_out, lift = c9.x - plan.rod_w / 2, angle = c9.rod, count = 1 }
+  plug9 = plug {}
+  join plug9.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c9.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil9 = coil {}
+  join coil9 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c9.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in9 = valve_pose { turn = turn, fires = plan.fire9, peak = plan.peak_in, row = 1, cam = -1 }
+  valves_in9 = valve { d = plan.intake_d, long = in9.long }
+  join valves_in9 on front.body.start { around = plan.right, across = in9.up, at = in9.out, lift = [c9.x - plan.valve_half, c9.x + plan.valve_half], yaw = 90 deg, tilt = in9.tilt, count = 1 }
+  springs_in9 = spring_pack { tall = 41.4 mm - in9.lift }
+  join springs_in9.guide on front.body.start { around = plan.right, across = in9.guide_up, at = in9.guide_out, lift = [c9.x - plan.valve_half, c9.x + plan.valve_half], yaw = 90 deg, tilt = in9.tilt, count = 1 }
+  out9 = valve_pose { turn = turn, fires = plan.fire9, peak = plan.peak_out, row = 1, cam = 1 }
+  valves_out9 = valve { d = plan.exhaust_d, long = out9.long }
+  join valves_out9 on front.body.start { around = plan.right, across = out9.up, at = out9.out, lift = [c9.x - plan.valve_half, c9.x + plan.valve_half], yaw = 90 deg, tilt = out9.tilt, count = 1 }
+  springs_out9 = spring_pack { tall = 41.4 mm - out9.lift }
+  join springs_out9.guide on front.body.start { around = plan.right, across = out9.guide_up, at = out9.guide_out, lift = [c9.x - plan.valve_half, c9.x + plan.valve_half], yaw = 90 deg, tilt = out9.tilt, count = 1 }
+
+  c10 = pose { turn = turn, pin = 2, fires = plan.fire10, pin_at = plan.pin2, bank = plan.right, row = -1, side = 1 }
+  piston10 = piston { row = -1 }
+  join piston10 on front.body.start { around = plan.right, across = c10.up, at = c10.out, lift = c10.x, yaw = 90 deg, tilt = c10.tilt, count = 1 }
+  rod10 = rod {}
+  join rod10 on front.body.start { around = plan.right, across = c10.wrist_up, at = c10.wrist_out, lift = c10.x - plan.rod_w / 2, angle = c10.rod, count = 1 }
+  plug10 = plug {}
+  join plug10.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c10.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil10 = coil {}
+  join coil10 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c10.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in10 = valve_pose { turn = turn, fires = plan.fire10, peak = plan.peak_in, row = -1, cam = -1 }
+  valves_in10 = valve { d = plan.intake_d, long = in10.long }
+  join valves_in10 on front.body.start { around = plan.right, across = in10.up, at = in10.out, lift = [c10.x - plan.valve_half, c10.x + plan.valve_half], yaw = 90 deg, tilt = in10.tilt, count = 1 }
+  springs_in10 = spring_pack { tall = 41.4 mm - in10.lift }
+  join springs_in10.guide on front.body.start { around = plan.right, across = in10.guide_up, at = in10.guide_out, lift = [c10.x - plan.valve_half, c10.x + plan.valve_half], yaw = 90 deg, tilt = in10.tilt, count = 1 }
+  out10 = valve_pose { turn = turn, fires = plan.fire10, peak = plan.peak_out, row = -1, cam = 1 }
+  valves_out10 = valve { d = plan.exhaust_d, long = out10.long }
+  join valves_out10 on front.body.start { around = plan.right, across = out10.up, at = out10.out, lift = [c10.x - plan.valve_half, c10.x + plan.valve_half], yaw = 90 deg, tilt = out10.tilt, count = 1 }
+  springs_out10 = spring_pack { tall = 41.4 mm - out10.lift }
+  join springs_out10.guide on front.body.start { around = plan.right, across = out10.guide_up, at = out10.guide_out, lift = [c10.x - plan.valve_half, c10.x + plan.valve_half], yaw = 90 deg, tilt = out10.tilt, count = 1 }
+
+  c11 = pose { turn = turn, pin = 3, fires = plan.fire11, pin_at = plan.pin3, bank = plan.right, row = 1, side = 1 }
+  piston11 = piston { row = 1 }
+  join piston11 on front.body.start { around = plan.right, across = c11.up, at = c11.out, lift = c11.x, yaw = 90 deg, tilt = c11.tilt, count = 1 }
+  rod11 = rod {}
+  join rod11 on front.body.start { around = plan.right, across = c11.wrist_up, at = c11.wrist_out, lift = c11.x - plan.rod_w / 2, angle = c11.rod, count = 1 }
+  plug11 = plug {}
+  join plug11.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c11.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil11 = coil {}
+  join coil11 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c11.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in11 = valve_pose { turn = turn, fires = plan.fire11, peak = plan.peak_in, row = 1, cam = -1 }
+  valves_in11 = valve { d = plan.intake_d, long = in11.long }
+  join valves_in11 on front.body.start { around = plan.right, across = in11.up, at = in11.out, lift = [c11.x - plan.valve_half, c11.x + plan.valve_half], yaw = 90 deg, tilt = in11.tilt, count = 1 }
+  springs_in11 = spring_pack { tall = 41.4 mm - in11.lift }
+  join springs_in11.guide on front.body.start { around = plan.right, across = in11.guide_up, at = in11.guide_out, lift = [c11.x - plan.valve_half, c11.x + plan.valve_half], yaw = 90 deg, tilt = in11.tilt, count = 1 }
+  out11 = valve_pose { turn = turn, fires = plan.fire11, peak = plan.peak_out, row = 1, cam = 1 }
+  valves_out11 = valve { d = plan.exhaust_d, long = out11.long }
+  join valves_out11 on front.body.start { around = plan.right, across = out11.up, at = out11.out, lift = [c11.x - plan.valve_half, c11.x + plan.valve_half], yaw = 90 deg, tilt = out11.tilt, count = 1 }
+  springs_out11 = spring_pack { tall = 41.4 mm - out11.lift }
+  join springs_out11.guide on front.body.start { around = plan.right, across = out11.guide_up, at = out11.guide_out, lift = [c11.x - plan.valve_half, c11.x + plan.valve_half], yaw = 90 deg, tilt = out11.tilt, count = 1 }
+
+  c12 = pose { turn = turn, pin = 4, fires = plan.fire12, pin_at = plan.pin4, bank = plan.right, row = -1, side = 1 }
+  piston12 = piston { row = -1 }
+  join piston12 on front.body.start { around = plan.right, across = c12.up, at = c12.out, lift = c12.x, yaw = 90 deg, tilt = c12.tilt, count = 1 }
+  rod12 = rod {}
+  join rod12 on front.body.start { around = plan.right, across = c12.wrist_up, at = c12.wrist_out, lift = c12.x - plan.rod_w / 2, angle = c12.rod, count = 1 }
+  plug12 = plug {}
+  join plug12.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c12.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil12 = coil {}
+  join coil12 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c12.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in12 = valve_pose { turn = turn, fires = plan.fire12, peak = plan.peak_in, row = -1, cam = -1 }
+  valves_in12 = valve { d = plan.intake_d, long = in12.long }
+  join valves_in12 on front.body.start { around = plan.right, across = in12.up, at = in12.out, lift = [c12.x - plan.valve_half, c12.x + plan.valve_half], yaw = 90 deg, tilt = in12.tilt, count = 1 }
+  springs_in12 = spring_pack { tall = 41.4 mm - in12.lift }
+  join springs_in12.guide on front.body.start { around = plan.right, across = in12.guide_up, at = in12.guide_out, lift = [c12.x - plan.valve_half, c12.x + plan.valve_half], yaw = 90 deg, tilt = in12.tilt, count = 1 }
+  out12 = valve_pose { turn = turn, fires = plan.fire12, peak = plan.peak_out, row = -1, cam = 1 }
+  valves_out12 = valve { d = plan.exhaust_d, long = out12.long }
+  join valves_out12 on front.body.start { around = plan.right, across = out12.up, at = out12.out, lift = [c12.x - plan.valve_half, c12.x + plan.valve_half], yaw = 90 deg, tilt = out12.tilt, count = 1 }
+  springs_out12 = spring_pack { tall = 41.4 mm - out12.lift }
+  join springs_out12.guide on front.body.start { around = plan.right, across = out12.guide_up, at = out12.guide_out, lift = [c12.x - plan.valve_half, c12.x + plan.valve_half], yaw = 90 deg, tilt = out12.tilt, count = 1 }
+
+  c13 = pose { turn = turn, pin = 5, fires = plan.fire13, pin_at = plan.pin5, bank = plan.right, row = 1, side = 1 }
+  piston13 = piston { row = 1 }
+  join piston13 on front.body.start { around = plan.right, across = c13.up, at = c13.out, lift = c13.x, yaw = 90 deg, tilt = c13.tilt, count = 1 }
+  rod13 = rod {}
+  join rod13 on front.body.start { around = plan.right, across = c13.wrist_up, at = c13.wrist_out, lift = c13.x - plan.rod_w / 2, angle = c13.rod, count = 1 }
+  plug13 = plug {}
+  join plug13.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c13.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil13 = coil {}
+  join coil13 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c13.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in13 = valve_pose { turn = turn, fires = plan.fire13, peak = plan.peak_in, row = 1, cam = -1 }
+  valves_in13 = valve { d = plan.intake_d, long = in13.long }
+  join valves_in13 on front.body.start { around = plan.right, across = in13.up, at = in13.out, lift = [c13.x - plan.valve_half, c13.x + plan.valve_half], yaw = 90 deg, tilt = in13.tilt, count = 1 }
+  springs_in13 = spring_pack { tall = 41.4 mm - in13.lift }
+  join springs_in13.guide on front.body.start { around = plan.right, across = in13.guide_up, at = in13.guide_out, lift = [c13.x - plan.valve_half, c13.x + plan.valve_half], yaw = 90 deg, tilt = in13.tilt, count = 1 }
+  out13 = valve_pose { turn = turn, fires = plan.fire13, peak = plan.peak_out, row = 1, cam = 1 }
+  valves_out13 = valve { d = plan.exhaust_d, long = out13.long }
+  join valves_out13 on front.body.start { around = plan.right, across = out13.up, at = out13.out, lift = [c13.x - plan.valve_half, c13.x + plan.valve_half], yaw = 90 deg, tilt = out13.tilt, count = 1 }
+  springs_out13 = spring_pack { tall = 41.4 mm - out13.lift }
+  join springs_out13.guide on front.body.start { around = plan.right, across = out13.guide_up, at = out13.guide_out, lift = [c13.x - plan.valve_half, c13.x + plan.valve_half], yaw = 90 deg, tilt = out13.tilt, count = 1 }
+
+  c14 = pose { turn = turn, pin = 6, fires = plan.fire14, pin_at = plan.pin6, bank = plan.right, row = -1, side = 1 }
+  piston14 = piston { row = -1 }
+  join piston14 on front.body.start { around = plan.right, across = c14.up, at = c14.out, lift = c14.x, yaw = 90 deg, tilt = c14.tilt, count = 1 }
+  rod14 = rod {}
+  join rod14 on front.body.start { around = plan.right, across = c14.wrist_up, at = c14.wrist_out, lift = c14.x - plan.rod_w / 2, angle = c14.rod, count = 1 }
+  plug14 = plug {}
+  join plug14.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c14.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil14 = coil {}
+  join coil14 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c14.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in14 = valve_pose { turn = turn, fires = plan.fire14, peak = plan.peak_in, row = -1, cam = -1 }
+  valves_in14 = valve { d = plan.intake_d, long = in14.long }
+  join valves_in14 on front.body.start { around = plan.right, across = in14.up, at = in14.out, lift = [c14.x - plan.valve_half, c14.x + plan.valve_half], yaw = 90 deg, tilt = in14.tilt, count = 1 }
+  springs_in14 = spring_pack { tall = 41.4 mm - in14.lift }
+  join springs_in14.guide on front.body.start { around = plan.right, across = in14.guide_up, at = in14.guide_out, lift = [c14.x - plan.valve_half, c14.x + plan.valve_half], yaw = 90 deg, tilt = in14.tilt, count = 1 }
+  out14 = valve_pose { turn = turn, fires = plan.fire14, peak = plan.peak_out, row = -1, cam = 1 }
+  valves_out14 = valve { d = plan.exhaust_d, long = out14.long }
+  join valves_out14 on front.body.start { around = plan.right, across = out14.up, at = out14.out, lift = [c14.x - plan.valve_half, c14.x + plan.valve_half], yaw = 90 deg, tilt = out14.tilt, count = 1 }
+  springs_out14 = spring_pack { tall = 41.4 mm - out14.lift }
+  join springs_out14.guide on front.body.start { around = plan.right, across = out14.guide_up, at = out14.guide_out, lift = [c14.x - plan.valve_half, c14.x + plan.valve_half], yaw = 90 deg, tilt = out14.tilt, count = 1 }
+
+  c15 = pose { turn = turn, pin = 7, fires = plan.fire15, pin_at = plan.pin7, bank = plan.right, row = 1, side = 1 }
+  piston15 = piston { row = 1 }
+  join piston15 on front.body.start { around = plan.right, across = c15.up, at = c15.out, lift = c15.x, yaw = 90 deg, tilt = c15.tilt, count = 1 }
+  rod15 = rod {}
+  join rod15 on front.body.start { around = plan.right, across = c15.wrist_up, at = c15.wrist_out, lift = c15.x - plan.rod_w / 2, angle = c15.rod, count = 1 }
+  plug15 = plug {}
+  join plug15.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = -(plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c15.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  coil15 = coil {}
+  join coil15 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = -(plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c15.x, yaw = 90 deg, tilt = -90 deg + plan.plug_lean, count = 1 }
+  in15 = valve_pose { turn = turn, fires = plan.fire15, peak = plan.peak_in, row = 1, cam = -1 }
+  valves_in15 = valve { d = plan.intake_d, long = in15.long }
+  join valves_in15 on front.body.start { around = plan.right, across = in15.up, at = in15.out, lift = [c15.x - plan.valve_half, c15.x + plan.valve_half], yaw = 90 deg, tilt = in15.tilt, count = 1 }
+  springs_in15 = spring_pack { tall = 41.4 mm - in15.lift }
+  join springs_in15.guide on front.body.start { around = plan.right, across = in15.guide_up, at = in15.guide_out, lift = [c15.x - plan.valve_half, c15.x + plan.valve_half], yaw = 90 deg, tilt = in15.tilt, count = 1 }
+  out15 = valve_pose { turn = turn, fires = plan.fire15, peak = plan.peak_out, row = 1, cam = 1 }
+  valves_out15 = valve { d = plan.exhaust_d, long = out15.long }
+  join valves_out15 on front.body.start { around = plan.right, across = out15.up, at = out15.out, lift = [c15.x - plan.valve_half, c15.x + plan.valve_half], yaw = 90 deg, tilt = out15.tilt, count = 1 }
+  springs_out15 = spring_pack { tall = 41.4 mm - out15.lift }
+  join springs_out15.guide on front.body.start { around = plan.right, across = out15.guide_up, at = out15.guide_out, lift = [c15.x - plan.valve_half, c15.x + plan.valve_half], yaw = 90 deg, tilt = out15.tilt, count = 1 }
+
+  c16 = pose { turn = turn, pin = 8, fires = plan.fire16, pin_at = plan.pin8, bank = plan.right, row = -1, side = 1 }
+  piston16 = piston { row = -1 }
+  join piston16 on front.body.start { around = plan.right, across = c16.up, at = c16.out, lift = c16.x, yaw = 90 deg, tilt = c16.tilt, count = 1 }
+  rod16 = rod {}
+  join rod16 on front.body.start { around = plan.right, across = c16.wrist_up, at = c16.wrist_out, lift = c16.x - plan.rod_w / 2, angle = c16.rod, count = 1 }
+  plug16 = plug {}
+  join plug16.thread on front.body.start { around = plan.right, across = plan.seat - 2 mm * cos(plan.plug_lean), at = (plan.plug_out + 2 mm * sin(plan.plug_lean)), lift = c16.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  coil16 = coil {}
+  join coil16 on front.body.start { around = plan.right, across = plan.seat + 35 mm * cos(plan.plug_lean), at = (plan.plug_out - 35 mm * sin(plan.plug_lean)), lift = c16.x, yaw = 90 deg, tilt = -90 deg - plan.plug_lean, count = 1 }
+  in16 = valve_pose { turn = turn, fires = plan.fire16, peak = plan.peak_in, row = -1, cam = -1 }
+  valves_in16 = valve { d = plan.intake_d, long = in16.long }
+  join valves_in16 on front.body.start { around = plan.right, across = in16.up, at = in16.out, lift = [c16.x - plan.valve_half, c16.x + plan.valve_half], yaw = 90 deg, tilt = in16.tilt, count = 1 }
+  springs_in16 = spring_pack { tall = 41.4 mm - in16.lift }
+  join springs_in16.guide on front.body.start { around = plan.right, across = in16.guide_up, at = in16.guide_out, lift = [c16.x - plan.valve_half, c16.x + plan.valve_half], yaw = 90 deg, tilt = in16.tilt, count = 1 }
+  out16 = valve_pose { turn = turn, fires = plan.fire16, peak = plan.peak_out, row = -1, cam = 1 }
+  valves_out16 = valve { d = plan.exhaust_d, long = out16.long }
+  join valves_out16 on front.body.start { around = plan.right, across = out16.up, at = out16.out, lift = [c16.x - plan.valve_half, c16.x + plan.valve_half], yaw = 90 deg, tilt = out16.tilt, count = 1 }
+  springs_out16 = spring_pack { tall = 41.4 mm - out16.lift }
+  join springs_out16.guide on front.body.start { around = plan.right, across = out16.guide_up, at = out16.guide_out, lift = [c16.x - plan.valve_half, c16.x + plan.valve_half], yaw = 90 deg, tilt = out16.tilt, count = 1 }
+
+  exhaust_front_left = exhaust_manifold { hand = 1, odd_up = plan.port_far, even_up = plan.port_near, exit = -3 * plan.pitch + 14 mm }
+  join exhaust_front_left.log on front.body.start { around = plan.left, across = plan.log_up, at = plan.log_out, lift = 5 mm, count = 1 }
+  turbo_front_left = turbo { hand = -1, spin = spin }
+  join turbo_front_left.core.body on front.body.start { around = plan.left, across = plan.turbo_up, at = plan.turbo_out, lift = 50 mm, yaw = 180 deg, count = 1 }
+  down_front_left = down_pipe {}
+  join down_front_left.collar on front.body.start { around = plan.left, across = plan.turbo_up, at = plan.turbo_out, lift = 98 mm, count = 1 }
+  charge_front_left = charge_pipe { hand = 1, way = 1 }
+  join charge_front_left.flange on front.body.start { around = plan.left, across = plan.turbo_up + 75 mm, at = plan.log_out, lift = -54 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+  exhaust_rear_left = exhaust_manifold { hand = 1, odd_up = plan.port_far, even_up = plan.port_near, exit = -1 * plan.pitch + 14 mm }
+  join exhaust_rear_left.log on front.body.start { around = plan.left, across = plan.log_up, at = plan.log_out, lift = 4 * plan.pitch + 5 mm, count = 1 }
+  turbo_rear_left = turbo { hand = 1, spin = spin }
+  join turbo_rear_left.core.body on front.body.start { around = plan.left, across = plan.turbo_up, at = plan.turbo_out, lift = 8 * plan.pitch - 68 mm, count = 1 }
+  down_rear_left = down_pipe {}
+  join down_rear_left.collar on front.body.start { around = plan.left, across = plan.turbo_up, at = plan.turbo_out, lift = 8 * plan.pitch - 116 mm, yaw = 180 deg, count = 1 }
+  charge_rear_left = charge_pipe { hand = 1, way = -1 }
+  join charge_rear_left.flange on front.body.start { around = plan.left, across = plan.turbo_up + 75 mm, at = plan.log_out, lift = 8 * plan.pitch + 36 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+  intake_left = intake_manifold { hand = -1, odd_up = plan.port_near, even_up = plan.port_far }
+  join intake_left.log on front.body.start { around = plan.left, across = plan.plenum_up, at = -plan.plenum_out, lift = 5 mm, count = 1 }
+
+  exhaust_front_right = exhaust_manifold { hand = -1, odd_up = plan.port_near, even_up = plan.port_far, exit = -3 * plan.pitch + 14 mm }
+  join exhaust_front_right.log on front.body.start { around = plan.right, across = plan.log_up, at = -plan.log_out, lift = 23 mm, count = 1 }
+  turbo_front_right = turbo { hand = 1, spin = spin }
+  join turbo_front_right.core.body on front.body.start { around = plan.right, across = plan.turbo_up, at = -plan.turbo_out, lift = 68 mm, yaw = 180 deg, count = 1 }
+  down_front_right = down_pipe {}
+  join down_front_right.collar on front.body.start { around = plan.right, across = plan.turbo_up, at = -plan.turbo_out, lift = 116 mm, count = 1 }
+  charge_front_right = charge_pipe { hand = -1, way = 1 }
+  join charge_front_right.flange on front.body.start { around = plan.right, across = plan.turbo_up + 75 mm, at = -plan.log_out, lift = -36 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+  exhaust_rear_right = exhaust_manifold { hand = -1, odd_up = plan.port_near, even_up = plan.port_far, exit = -1 * plan.pitch + 14 mm }
+  join exhaust_rear_right.log on front.body.start { around = plan.right, across = plan.log_up, at = -plan.log_out, lift = 4 * plan.pitch + 23 mm, count = 1 }
+  turbo_rear_right = turbo { hand = -1, spin = spin }
+  join turbo_rear_right.core.body on front.body.start { around = plan.right, across = plan.turbo_up, at = -plan.turbo_out, lift = 8 * plan.pitch - 50 mm, count = 1 }
+  down_rear_right = down_pipe {}
+  join down_rear_right.collar on front.body.start { around = plan.right, across = plan.turbo_up, at = -plan.turbo_out, lift = 8 * plan.pitch - 98 mm, yaw = 180 deg, count = 1 }
+  charge_rear_right = charge_pipe { hand = -1, way = -1 }
+  join charge_rear_right.flange on front.body.start { around = plan.right, across = plan.turbo_up + 75 mm, at = -plan.log_out, lift = 8 * plan.pitch + 54 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+  intake_right = intake_manifold { hand = 1, odd_up = plan.port_far, even_up = plan.port_near }
+  join intake_right.log on front.body.start { around = plan.right, across = plan.plenum_up, at = plan.plenum_out, lift = 23 mm, count = 1 }
+}

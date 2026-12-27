@@ -1,0 +1,10 @@
+arc 0.1.0
+
+export part shell {
+  name = "Bearing shell"
+  material = "Steel"
+  in inner: length
+  in outer: length
+  in wide: length
+  half = revolve { outline = [[0 mm, inner / 2], [wide, inner / 2], [wide, outer / 2], [0 mm, outer / 2]], sweep = 180 deg }
+}

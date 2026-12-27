@@ -1,0 +1,21 @@
+arc 0.1.0
+
+rule no_thin_walls {
+  for t in tube
+  where not t.cut
+  check (t.d - t.bore) / 2 >= 1 mm
+  say "this wall is thinner than 1 mm"
+}
+
+rule bores_keep_their_wall {
+  for p in plan
+  check p.bore_wall >= 4 mm
+  say "the metal between two bores is thinner than 4 mm"
+}
+
+rule valves_seat_on_metal {
+  for p in plan
+  check p.intake_d - p.intake_throat >= 3 mm
+  check p.exhaust_d - p.exhaust_throat >= 3 mm
+  say "the valve has no seat to close on"
+}

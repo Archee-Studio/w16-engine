@@ -1,0 +1,65 @@
+arc 0.1.0
+
+use ./plan
+use ./shell
+
+part blade {
+  let p = plan {}
+  name = "Connecting rod"
+  material = "42CrMo4"
+  small = tube { d = 32 mm, bore = 22 mm, length = p.rod_w }
+  big = cylinder { d = 72 mm, length = p.rod_w }
+  join big on small.end { across = -p.rod_l, lift = -p.rod_w, count = 1 }
+  beam = extrude { length = p.rod_w, outline = [[-14 mm, 28 mm - p.rod_l], [14 mm, 28 mm - p.rod_l], [9.5 mm, -13 mm], [-9.5 mm, -13 mm]] }
+  join beam on small.end { lift = -p.rod_w, count = 1 }
+  ears = extrude { length = p.rod_w, outline = [[-42.5 mm, -2 mm - p.rod_l], [42.5 mm, -2 mm - p.rod_l], [42.5 mm, 16 mm - p.rod_l, 3 mm], [15 mm, 40 mm - p.rod_l, 8 mm], [-15 mm, 40 mm - p.rod_l, 8 mm], [-42.5 mm, 16 mm - p.rod_l, 3 mm]] }
+  join ears on small.end { lift = -p.rod_w, count = 1 }
+  cut eye = cylinder { d = 58 mm, length = 40 mm }
+  join eye on small.end { across = -p.rod_l, lift = -30 mm, count = 1 }
+  cut under = extrude { length = 40 mm, outline = [[-60 mm, -82 mm - p.rod_l], [60 mm, -82 mm - p.rod_l], [60 mm, 0.05 mm - p.rod_l], [-60 mm, 0.05 mm - p.rod_l]] }
+  join under on small.end { lift = -30 mm, count = 1 }
+  cut screws = cylinder { d = 9 mm, length = 60 mm }
+  join screws on small.end { across = -p.rod_l - 12 mm, at = [-35 mm, 35 mm], lift = -p.rod_w / 2, count = 1, yaw = 90 deg, tilt = -90 deg }
+  cut front = extrude { length = 5 mm, outline = [[-8.5 mm, 44 mm - p.rod_l, 3 mm], [8.5 mm, 44 mm - p.rod_l, 3 mm], [6 mm, -24 mm, 3 mm], [-6 mm, -24 mm, 3 mm]] }
+  join front on small.end { lift = -5 mm, count = 1 }
+  cut rear = extrude { length = 5.01 mm, outline = [[-8.5 mm, 44 mm - p.rod_l, 3 mm], [8.5 mm, 44 mm - p.rod_l, 3 mm], [6 mm, -24 mm, 3 mm], [-6 mm, -24 mm, 3 mm]] }
+  join rear on small.end { lift = -p.rod_w - 0.01 mm, count = 1 }
+}
+
+part cap {
+  let p = plan {}
+  name = "Rod cap"
+  material = "42CrMo4"
+  big = tube { d = 72 mm, bore = 58 mm, length = p.rod_w }
+  ears = extrude { length = p.rod_w, outline = [[-42.5, 2], [-42.5, -14.2, 2], [-27, -14.2], [-24, -26, 6], [24, -26, 6], [27, -14.2], [42.5, -14.2, 2], [42.5, 2]] mm }
+  join ears on big.end { lift = -p.rod_w, count = 1 }
+  cut eye = cylinder { d = 58 mm, length = 40 mm }
+  join eye on big.end { lift = -30 mm, count = 1, open = true }
+  cut over = extrude { length = 40 mm, outline = [[-60, -0.05], [60, -0.05], [60, 80], [-60, 80]] mm }
+  join over on big.end { lift = -30 mm, count = 1 }
+  cut screws = cylinder { d = 9 mm, length = 60 mm }
+  join screws on big.end { across = -40 mm, at = [-35 mm, 35 mm], lift = -p.rod_w / 2, count = 1, yaw = 90 deg, tilt = -90 deg }
+  cut seats = cylinder { d = 14 mm, length = 30 mm }
+  join seats on big.end { across = -44.2 mm, at = [-35 mm, 35 mm], lift = -p.rod_w / 2, count = 1, open = true, yaw = 90 deg, tilt = -90 deg }
+}
+
+part screw {
+  name = "Rod screw"
+  material = "Steel"
+  head = cylinder { d = 13 mm, length = 5 mm }
+  shank = cylinder { d = 8.8 mm, length = 30 mm }
+  join shank on head.end
+}
+
+export part rod {
+  let p = plan {}
+  body = blade {}
+  cap = cap {}
+  join cap on body.small.end { across = -p.rod_l, lift = -p.rod_w, count = 1 }
+  screws = screw {}
+  join screws on body.small.end { across = -p.rod_l - 19.25 mm, at = [-35 mm, 35 mm], lift = -p.rod_w / 2, count = 1, yaw = 90 deg, tilt = -90 deg }
+  shells = shell { inner = p.pin_d + 0.06 mm, outer = 57.98 mm, wide = 14 mm }
+  join shells on body.small.end { across = -p.rod_l, lift = -p.rod_w / 2 - 7 mm, count = 1 }
+  under = shell { inner = p.pin_d + 0.06 mm, outer = 57.98 mm, wide = 14 mm }
+  join under on body.small.end { across = -p.rod_l, lift = -p.rod_w / 2 - 7 mm, angle = 180 deg, count = 1 }
+}
