@@ -1,0 +1,172 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use calc.pose.{ValvePose}
+use common.{pair_offsets, row_offsets}
+use std.mcad.shape.{cylinder, extrude}
+
+/// Wide aluminium cylinder head covering both staggered rows of one W16 bank.
+pub part CylinderHead(layout: EngineLayout, intake: Ratio) {
+    name = "Cylinder head"
+    about = "one wide head over both rows of a bank; every valve, guide, spring seat, port and plug has its own bore"
+    material = layout.materials.head
+    let plus_d = if intake > 0 { layout.intake_d } else { layout.exhaust_d }
+    let minus_d = if intake > 0 { layout.exhaust_d } else { layout.intake_d }
+    let plus_throat = 0.875 * plus_d
+    let minus_throat = 0.875 * minus_d
+    let odd_plus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: 1, cam: 1)
+    let odd_minus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: 1, cam: -1)
+    let even_plus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: -1, cam: 1)
+    let even_minus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: -1, cam: -1)
+    let odd_plug_lifts = row_offsets(-7.5, layout.pitch, -14.5 mm, 4)
+    let even_plug_lifts = row_offsets(-6.5, layout.pitch, -14.5 mm, 4)
+    let odd_valve_lifts = pair_offsets(-7.5, layout.pitch, -14.5 mm, layout.valve_half, 4)
+    let even_valve_lifts = pair_offsets(-6.5, layout.pitch, -14.5 mm, layout.valve_half, 4)
+    let plus_seat_len = 18.55 mm + (plus_d - plus_throat) / 2 * 5.5 mm / (plus_d / 2 - 6 mm)
+    let minus_seat_len = 18.55 mm + (minus_d - minus_throat) / 2 * 5.5 mm / (minus_d / 2 - 6 mm)
+    let head_outline = [
+        [-layout.face, layout.deck]
+        [layout.face, layout.deck]
+        [layout.face, 296 mm]
+        [layout.face - 4 mm, 300 mm]
+        [4 mm - layout.face, 300 mm]
+        [-layout.face, 296 mm]
+    ]
+
+    core = extrude(length: 8 * layout.pitch + 29 mm, outline: head_outline)
+
+    odd_plugs = cut(cylinder(d: 10.1 mm, length: 40 mm))
+    join odd_plugs on core.end { lift = odd_plug_lifts, across = layout.seat - 12 mm * cos(layout.plug_lean), at = -(layout.plug_out + 12 mm * sin(layout.plug_lean)), yaw = 90 deg, tilt = -90 deg + layout.plug_lean, count = 1 }
+    odd_wells = cut(cylinder(d: 20.5 mm, length: 90 mm))
+    join odd_wells on core.end { lift = odd_plug_lifts, across = layout.seat + 22 mm * cos(layout.plug_lean), at = -(layout.plug_out - 22 mm * sin(layout.plug_lean)), yaw = 90 deg, tilt = -90 deg + layout.plug_lean, count = 1 }
+
+    odd_plus_seats = cut(cylinder(d: plus_d + 1.6 mm, length: plus_seat_len))
+    join odd_plus_seats on core.end { lift = odd_valve_lifts, across = layout.seat - 16 mm * cos(odd_plus.lean), at = odd_plus.out + 16 mm * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1 }
+    odd_plus_throats = cut(cylinder(d: plus_throat, length: 24 mm))
+    join odd_plus_throats on core.end { lift = odd_valve_lifts, across = layout.seat, at = odd_plus.out, yaw = 90 deg, tilt = odd_plus.tilt, count = 1 }
+    odd_plus_guides = cut(cylinder(d: 11.04 mm, length: odd_plus.foot))
+    join odd_plus_guides on core.end { lift = odd_valve_lifts, across = layout.seat + 10 mm * cos(odd_plus.lean), at = odd_plus.out - 10 mm * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1 }
+    odd_plus_springs = cut(cylinder(d: 34.6 mm, length: 60 mm))
+    join odd_plus_springs on core.end { lift = odd_valve_lifts, across = layout.seat + odd_plus.foot * cos(odd_plus.lean), at = odd_plus.out - odd_plus.foot * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1 }
+    odd_plus_ports = cut(cylinder(d: plus_throat - 1 mm, length: 200 mm))
+    join odd_plus_ports on core.end { lift = odd_valve_lifts, across = layout.seat + 14 mm * cos(odd_plus.lean), at = odd_plus.out - 14 mm * sin(odd_plus.lean), yaw = 90 deg, tilt = -90 deg - (90 deg - layout.port_rise), count = 1 }
+
+    odd_minus_seats = cut(cylinder(d: minus_d + 1.6 mm, length: minus_seat_len))
+    join odd_minus_seats on core.end { lift = odd_valve_lifts, across = layout.seat - 16 mm * cos(odd_minus.lean), at = odd_minus.out + 16 mm * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1 }
+    odd_minus_throats = cut(cylinder(d: minus_throat, length: 24 mm))
+    join odd_minus_throats on core.end { lift = odd_valve_lifts, across = layout.seat, at = odd_minus.out, yaw = 90 deg, tilt = odd_minus.tilt, count = 1 }
+    odd_minus_guides = cut(cylinder(d: 11.04 mm, length: odd_minus.foot))
+    join odd_minus_guides on core.end { lift = odd_valve_lifts, across = layout.seat + 10 mm * cos(odd_minus.lean), at = odd_minus.out - 10 mm * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1 }
+    odd_minus_springs = cut(cylinder(d: 34.6 mm, length: 60 mm))
+    join odd_minus_springs on core.end { lift = odd_valve_lifts, across = layout.seat + odd_minus.foot * cos(odd_minus.lean), at = odd_minus.out - odd_minus.foot * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1 }
+    odd_minus_ports = cut(cylinder(d: minus_throat - 1 mm, length: 200 mm))
+    join odd_minus_ports on core.end { lift = odd_valve_lifts, across = layout.seat + 14 mm * cos(odd_minus.lean), at = odd_minus.out - 14 mm * sin(odd_minus.lean), yaw = 90 deg, tilt = -90 deg + (90 deg - layout.port_rise), count = 1 }
+
+    even_plugs = cut(cylinder(d: 10.1 mm, length: 40 mm))
+    join even_plugs on core.end { lift = even_plug_lifts, across = layout.seat - 12 mm * cos(layout.plug_lean), at = layout.plug_out + 12 mm * sin(layout.plug_lean), yaw = 90 deg, tilt = -90 deg - layout.plug_lean, count = 1 }
+    even_wells = cut(cylinder(d: 20.5 mm, length: 90 mm))
+    join even_wells on core.end { lift = even_plug_lifts, across = layout.seat + 22 mm * cos(layout.plug_lean), at = layout.plug_out - 22 mm * sin(layout.plug_lean), yaw = 90 deg, tilt = -90 deg - layout.plug_lean, count = 1 }
+
+    even_plus_seats = cut(cylinder(d: plus_d + 1.6 mm, length: plus_seat_len))
+    join even_plus_seats on core.end { lift = even_valve_lifts, across = layout.seat - 16 mm * cos(even_plus.lean), at = even_plus.out + 16 mm * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1 }
+    even_plus_throats = cut(cylinder(d: plus_throat, length: 24 mm))
+    join even_plus_throats on core.end { lift = even_valve_lifts, across = layout.seat, at = even_plus.out, yaw = 90 deg, tilt = even_plus.tilt, count = 1 }
+    even_plus_guides = cut(cylinder(d: 11.04 mm, length: even_plus.foot))
+    join even_plus_guides on core.end { lift = even_valve_lifts, across = layout.seat + 10 mm * cos(even_plus.lean), at = even_plus.out - 10 mm * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1 }
+    even_plus_springs = cut(cylinder(d: 34.6 mm, length: 60 mm))
+    join even_plus_springs on core.end { lift = even_valve_lifts, across = layout.seat + even_plus.foot * cos(even_plus.lean), at = even_plus.out - even_plus.foot * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1 }
+    even_plus_ports = cut(cylinder(d: plus_throat - 1 mm, length: 200 mm))
+    join even_plus_ports on core.end { lift = even_valve_lifts, across = layout.seat + 14 mm * cos(even_plus.lean), at = even_plus.out - 14 mm * sin(even_plus.lean), yaw = 90 deg, tilt = -90 deg - (90 deg - layout.port_rise), count = 1 }
+
+    even_minus_seats = cut(cylinder(d: minus_d + 1.6 mm, length: minus_seat_len))
+    join even_minus_seats on core.end { lift = even_valve_lifts, across = layout.seat - 16 mm * cos(even_minus.lean), at = even_minus.out + 16 mm * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1 }
+    even_minus_throats = cut(cylinder(d: minus_throat, length: 24 mm))
+    join even_minus_throats on core.end { lift = even_valve_lifts, across = layout.seat, at = even_minus.out, yaw = 90 deg, tilt = even_minus.tilt, count = 1 }
+    even_minus_guides = cut(cylinder(d: 11.04 mm, length: even_minus.foot))
+    join even_minus_guides on core.end { lift = even_valve_lifts, across = layout.seat + 10 mm * cos(even_minus.lean), at = even_minus.out - 10 mm * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1 }
+    even_minus_springs = cut(cylinder(d: 34.6 mm, length: 60 mm))
+    join even_minus_springs on core.end { lift = even_valve_lifts, across = layout.seat + even_minus.foot * cos(even_minus.lean), at = even_minus.out - even_minus.foot * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1 }
+    even_minus_ports = cut(cylinder(d: minus_throat - 1 mm, length: 200 mm))
+    join even_minus_ports on core.end { lift = even_valve_lifts, across = layout.seat + 14 mm * cos(even_minus.lean), at = even_minus.out - 14 mm * sin(even_minus.lean), yaw = 90 deg, tilt = -90 deg + (90 deg - layout.port_rise), count = 1 }
+}
+
+/// Upper aluminium cam carrier guiding 32 bucket followers and both camshafts.
+pub part CamCarrier(layout: EngineLayout) {
+    name = "Cam carrier"
+    about = "guides the 32 followers of a bank and carries its two camshafts"
+    material = layout.materials.head
+    let odd_plus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: 1, cam: 1)
+    let odd_minus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: 1, cam: -1)
+    let even_plus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: -1, cam: 1)
+    let even_minus = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: -1, cam: -1)
+    let tower_lifts = for k in 0..9 {
+        (-8 + k) * layout.pitch - 21.5 mm
+    }
+    let lane_lifts = for k in 0..8 {
+        (-8 + k) * layout.pitch - 7 mm
+    }
+    let thread_lifts = for k in 0..9 {
+        (-8.5 + k) * layout.pitch + 22 mm
+    }
+    let odd_plug_lifts = row_offsets(-7.5, layout.pitch, -14.5 mm, 4)
+    let even_plug_lifts = row_offsets(-6.5, layout.pitch, -14.5 mm, 4)
+    let odd_valve_lifts = pair_offsets(-7.5, layout.pitch, -14.5 mm, layout.valve_half, 4)
+    let even_valve_lifts = pair_offsets(-6.5, layout.pitch, -14.5 mm, layout.valve_half, 4)
+    let carrier_outline = [[-80, 300], [-70, 300], [-70, 312], [70, 312], [70, 300], [80, 300], [80, 331], [-80, 331]] mm
+
+    core = extrude(length: 8 * layout.pitch + 29 mm, outline: carrier_outline)
+    towers = extrude(length: 14 mm, outline: [[-58, 326], [58, 326], [58, 356], [-58, 356]] mm)
+    join towers on core.end { lift = tower_lifts, count = 1 }
+    lanes = cut(cylinder(d: 52 mm, length: 58 mm))
+    join lanes on core.end { lift = lane_lifts, across = layout.cam_up, at = -layout.cam_out, count = 1 }
+    lanes_far = cut(cylinder(d: 52 mm, length: 58 mm))
+    join lanes_far on core.end { lift = lane_lifts, across = layout.cam_up, at = layout.cam_out, count = 1 }
+    bearings = cut(cylinder(d: 26.1 mm, length: 700 mm))
+    join bearings on core.end { lift = -650 mm, across = layout.cam_up, at = [-layout.cam_out, layout.cam_out], count = 1 }
+
+    odd_wells = cut(cylinder(d: 21 mm, length: 90 mm))
+    join odd_wells on core.end { lift = odd_plug_lifts, across = layout.seat + 50 mm * cos(layout.plug_lean), at = -(layout.plug_out - 50 mm * sin(layout.plug_lean)), yaw = 90 deg, tilt = -90 deg + layout.plug_lean, count = 1 }
+    odd_plus_bores = cut(cylinder(d: 33.06 mm, length: 80 mm))
+    join odd_plus_bores on core.end { lift = odd_valve_lifts, across = layout.seat + 50 mm * cos(odd_plus.lean), at = odd_plus.out - 50 mm * sin(odd_plus.lean), yaw = 90 deg, tilt = odd_plus.tilt, count = 1 }
+    odd_minus_bores = cut(cylinder(d: 33.06 mm, length: 80 mm))
+    join odd_minus_bores on core.end { lift = odd_valve_lifts, across = layout.seat + 50 mm * cos(odd_minus.lean), at = odd_minus.out - 50 mm * sin(odd_minus.lean), yaw = 90 deg, tilt = odd_minus.tilt, count = 1 }
+
+    even_wells = cut(cylinder(d: 21 mm, length: 90 mm))
+    join even_wells on core.end { lift = even_plug_lifts, across = layout.seat + 50 mm * cos(layout.plug_lean), at = layout.plug_out - 50 mm * sin(layout.plug_lean), yaw = 90 deg, tilt = -90 deg - layout.plug_lean, count = 1 }
+    even_plus_bores = cut(cylinder(d: 33.06 mm, length: 80 mm))
+    join even_plus_bores on core.end { lift = even_valve_lifts, across = layout.seat + 50 mm * cos(even_plus.lean), at = even_plus.out - 50 mm * sin(even_plus.lean), yaw = 90 deg, tilt = even_plus.tilt, count = 1 }
+    even_minus_bores = cut(cylinder(d: 33.06 mm, length: 80 mm))
+    join even_minus_bores on core.end { lift = even_valve_lifts, across = layout.seat + 50 mm * cos(even_minus.lean), at = even_minus.out - 50 mm * sin(even_minus.lean), yaw = 90 deg, tilt = even_minus.tilt, count = 1 }
+
+    threads_one = cut(cylinder(d: 5.5 mm, length: 40 mm))
+    join threads_one on core.end { lift = thread_lifts, across = layout.cam_up - 11 mm, at = -layout.cam_out - 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+    threads_two = cut(cylinder(d: 5.5 mm, length: 40 mm))
+    join threads_two on core.end { lift = thread_lifts, across = layout.cam_up - 11 mm, at = -layout.cam_out + 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+    threads_three = cut(cylinder(d: 5.5 mm, length: 40 mm))
+    join threads_three on core.end { lift = thread_lifts, across = layout.cam_up - 11 mm, at = layout.cam_out - 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+    threads_four = cut(cylinder(d: 5.5 mm, length: 40 mm))
+    join threads_four on core.end { lift = thread_lifts, across = layout.cam_up - 11 mm, at = layout.cam_out + 19.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+}
+
+/// Bolted upper bearing cap clamping one camshaft journal.
+pub part CamCap(mat: Text = "Aluminium") {
+    name = "Cam bearing cap"
+    material = mat
+    body = extrude(
+        length: 14 mm,
+        outline: [[-24, 0], [24, 0], [24, 9], [15, 9], [12, 20, 5], [-12, 20, 5], [-15, 9], [-24, 9]] mm
+    )
+    bearing = cut(cylinder(d: 26.1 mm, length: 20 mm))
+    join bearing on body.end { lift = -17 mm, count = 1 }
+    holes = cut(cylinder(d: 5.5 mm, length: 40 mm))
+    join holes on body.end { lift = -7 mm, at = [-19.5 mm, 19.5 mm], across = -5 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+}
+
+/// Socket cap screw securing one camshaft bearing cap.
+pub part CapScrew(mat: Text = "Steel") {
+    name = "Cam cap screw"
+    material = mat
+    head = cylinder(d: 8 mm, length: 5 mm)
+    shank = cylinder(d: 5.4 mm, length: 18 mm)
+    join shank on head.end
+}

@@ -1,0 +1,30 @@
+arcl 0.1.0
+
+use common.{polar, tube_wall}
+use std.mcad.shape.{cylinder, extrude, tube}
+
+/// Hex-body spark plug positioned between each cylinder's valve rows.
+pub part SparkPlug(mat: Text = "Steel") {
+    name = "Spark plug"
+    material = mat
+    thread = cylinder(d: 10 mm, length: 25 mm, start_chamfer: 1 mm)
+    hexagon = extrude(
+        length: 12 mm,
+        outline: for k in 0..6 {
+            polar(8 mm, k * 60 deg)
+        }
+    )
+    join hexagon on thread.end
+    tip = cylinder(d: 3 mm, length: 3 mm)
+    join tip on thread.start
+}
+
+/// Coil-on-plug ignition pack seated over each spark plug well.
+pub part IgnitionCoil() {
+    name = "Ignition coil"
+    mass = 0.15 kg
+    invariant tube_wall(18 mm, 9 mm) >= 1 mm, "ignition coil boot wall thinner than 1 mm"
+    boot = tube(d: 18 mm, bore: 9 mm, length: 78 mm)
+    top = cylinder(d: 20 mm, length: 24 mm, end_chamfer: 3 mm)
+    join top on boot.end
+}

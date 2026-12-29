@@ -1,6 +1,6 @@
 # Where the numbers come from
 
-The main numbers stand once, in `design/plan.arcl`, marked `given` or `assumed`.
+The main numbers stand once, in `golden.arcl`, marked `given`, `measured` or `assumed`.
 
 | Number | Value | Where from |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The main numbers stand once, in `design/plan.arcl`, marked `given` or `assumed`.
 ## Worked out
 
 - The throw is 43 mm, so the nominal stroke is 86 mm. Because each bore is offset, the piston really travels 86.59 mm and the engine holds 8.05 litres.
-- The offset also moves the top of the stroke. Each pin angle is corrected by 12.46 degrees, 7.5 for the lean and 4.96 for the offset. `design/pose.arcl` checks that every piston is at its highest at its own firing angle, so the 16 cylinders fire 45 degrees apart.
+- The offset also moves the top of the stroke. Each pin angle is corrected by 12.46 degrees, 7.5 for the lean and 4.96 for the offset. `calc/pose.arcl` checks that every piston is at its highest at its own firing angle, so the 16 cylinders fire 45 degrees apart.
 - The camshafts turn at half crank speed. A flat follower rides a round ramp and then a round nose, so the valve leaves and meets its seat at almost no speed. It lifts 9 mm at most.
 - The compression is 9.0 to 1. The room around the valve heads, 33.7 cubic centimetres, is measured on the exported model and written in the plan.
 - The thinnest metal between two bores is 5.4 mm, at their foot. The plan works it out a little low, 4.8 mm.

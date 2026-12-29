@@ -1,0 +1,98 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use std.mcad.shape.{Arc, cylinder, extrude, revolve}
+
+/// Nine-journal, eight-pin W16 crankshaft with sixteen webs and counterweight fans.
+pub part Crankshaft(layout: EngineLayout) {
+    name = "Crankshaft"
+    about = "nine journals, eight pins, sixteen webs with their weights"
+    material = layout.materials.crank
+    let arm = [
+        Arc { at: [0 mm, layout.crank_r], r: 35 mm }
+        Arc { at: [0 mm, 0 mm], r: 42 mm }
+    ]
+    let fan = [
+        [0 mm, 30 mm]
+        [0 mm, 74 mm]
+        [layout.web, 74 mm]
+        [layout.web, 30 mm]
+    ]
+    let main_lifts = for k in 0..7 {
+        (1 + k) * layout.pitch - 9.5 mm
+    }
+    let pin_at = layout.pin_angles
+
+    nose = cylinder(d: 22 mm, length: 80 mm, start_chamfer: 1 mm)
+    bolt = cut(cylinder(d: 12.2 mm, length: 40 mm))
+    join bolt in nose.start
+    collar = cylinder(d: 40 mm, length: 14 mm)
+    join collar on nose.end { lift = -14 mm, count = 1 }
+    first = cylinder(d: layout.main_d, length: layout.main_w, end_fillet: layout.crank_fillet)
+    join first on nose.end { lift = -9.5 mm, count = 1 }
+    mains = cylinder(d: layout.main_d, length: layout.main_w, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join mains on nose.end { lift = main_lifts, count = 1 }
+    last = cylinder(d: layout.main_d, length: layout.main_w, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join last on nose.end { lift = 8 * layout.pitch - 9.5 mm, count = 1 }
+
+    p1 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p1 on nose.end { lift = 0.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[0], count = 1 }
+    w1 = extrude(length: layout.web, outline: arm)
+    join w1 on nose.end { lift = [0.5 * layout.pitch - layout.pin_l / 2 - layout.web, 0.5 * layout.pitch + layout.pin_l / 2], around = pin_at[0], count = 1 }
+    c1 = revolve(outline: fan, sweep: 150 deg)
+    join c1 on nose.end { lift = [0.5 * layout.pitch - layout.pin_l / 2 - layout.web, 0.5 * layout.pitch + layout.pin_l / 2], around = pin_at[0], angle = 195 deg, count = 1 }
+
+    p2 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p2 on nose.end { lift = 1.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[1], count = 1 }
+    w2 = extrude(length: layout.web, outline: arm)
+    join w2 on nose.end { lift = [1.5 * layout.pitch - layout.pin_l / 2 - layout.web, 1.5 * layout.pitch + layout.pin_l / 2], around = pin_at[1], count = 1 }
+    c2 = revolve(outline: fan, sweep: 150 deg)
+    join c2 on nose.end { lift = [1.5 * layout.pitch - layout.pin_l / 2 - layout.web, 1.5 * layout.pitch + layout.pin_l / 2], around = pin_at[1], angle = 195 deg, count = 1 }
+
+    p3 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p3 on nose.end { lift = 2.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[2], count = 1 }
+    w3 = extrude(length: layout.web, outline: arm)
+    join w3 on nose.end { lift = [2.5 * layout.pitch - layout.pin_l / 2 - layout.web, 2.5 * layout.pitch + layout.pin_l / 2], around = pin_at[2], count = 1 }
+    c3 = revolve(outline: fan, sweep: 150 deg)
+    join c3 on nose.end { lift = [2.5 * layout.pitch - layout.pin_l / 2 - layout.web, 2.5 * layout.pitch + layout.pin_l / 2], around = pin_at[2], angle = 195 deg, count = 1 }
+
+    p4 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p4 on nose.end { lift = 3.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[3], count = 1 }
+    w4 = extrude(length: layout.web, outline: arm)
+    join w4 on nose.end { lift = [3.5 * layout.pitch - layout.pin_l / 2 - layout.web, 3.5 * layout.pitch + layout.pin_l / 2], around = pin_at[3], count = 1 }
+    c4 = revolve(outline: fan, sweep: 150 deg)
+    join c4 on nose.end { lift = [3.5 * layout.pitch - layout.pin_l / 2 - layout.web, 3.5 * layout.pitch + layout.pin_l / 2], around = pin_at[3], angle = 195 deg, count = 1 }
+
+    p5 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p5 on nose.end { lift = 4.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[4], count = 1 }
+    w5 = extrude(length: layout.web, outline: arm)
+    join w5 on nose.end { lift = [4.5 * layout.pitch - layout.pin_l / 2 - layout.web, 4.5 * layout.pitch + layout.pin_l / 2], around = pin_at[4], count = 1 }
+    c5 = revolve(outline: fan, sweep: 150 deg)
+    join c5 on nose.end { lift = [4.5 * layout.pitch - layout.pin_l / 2 - layout.web, 4.5 * layout.pitch + layout.pin_l / 2], around = pin_at[4], angle = 195 deg, count = 1 }
+
+    p6 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p6 on nose.end { lift = 5.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[5], count = 1 }
+    w6 = extrude(length: layout.web, outline: arm)
+    join w6 on nose.end { lift = [5.5 * layout.pitch - layout.pin_l / 2 - layout.web, 5.5 * layout.pitch + layout.pin_l / 2], around = pin_at[5], count = 1 }
+    c6 = revolve(outline: fan, sweep: 150 deg)
+    join c6 on nose.end { lift = [5.5 * layout.pitch - layout.pin_l / 2 - layout.web, 5.5 * layout.pitch + layout.pin_l / 2], around = pin_at[5], angle = 195 deg, count = 1 }
+
+    p7 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p7 on nose.end { lift = 6.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[6], count = 1 }
+    w7 = extrude(length: layout.web, outline: arm)
+    join w7 on nose.end { lift = [6.5 * layout.pitch - layout.pin_l / 2 - layout.web, 6.5 * layout.pitch + layout.pin_l / 2], around = pin_at[6], count = 1 }
+    c7 = revolve(outline: fan, sweep: 150 deg)
+    join c7 on nose.end { lift = [6.5 * layout.pitch - layout.pin_l / 2 - layout.web, 6.5 * layout.pitch + layout.pin_l / 2], around = pin_at[6], angle = 195 deg, count = 1 }
+
+    p8 = cylinder(d: layout.pin_d, length: layout.pin_l, start_fillet: layout.crank_fillet, end_fillet: layout.crank_fillet)
+    join p8 on nose.end { lift = 7.5 * layout.pitch - layout.pin_l / 2, across = layout.crank_r, around = pin_at[7], count = 1 }
+    w8 = extrude(length: layout.web, outline: arm)
+    join w8 on nose.end { lift = [7.5 * layout.pitch - layout.pin_l / 2 - layout.web, 7.5 * layout.pitch + layout.pin_l / 2], around = pin_at[7], count = 1 }
+    c8 = revolve(outline: fan, sweep: 150 deg)
+    join c8 on nose.end { lift = [7.5 * layout.pitch - layout.pin_l / 2 - layout.web, 7.5 * layout.pitch + layout.pin_l / 2], around = pin_at[7], angle = 195 deg, count = 1 }
+
+    tail = cylinder(d: 96 mm, length: 16 mm)
+    join tail on nose.end { lift = 8 * layout.pitch + 9.5 mm, count = 1 }
+    screws = cut(cylinder(d: 11 mm, length: 16 mm))
+    join screws in tail.end { across = 36 mm, count = 8 }
+}

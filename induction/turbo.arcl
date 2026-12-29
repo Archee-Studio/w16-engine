@@ -1,0 +1,184 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use common.{polar, tube_wall}
+use std.mcad.shape.{Arc, cylinder, extrude, revolve}
+
+/// Central cast-iron turbocharger bearing housing supporting the rotor shaft.
+pub part BearingHousing(mat: Text = "Cast Iron") {
+    name = "Turbo bearing housing"
+    material = mat
+    body = revolve(outline: [[0, 5.05], [0, 42], [7, 42], [12, 28], [78, 28], [83, 42], [90, 42], [90, 5.05]] mm)
+}
+
+/// Twelve-step volute scroll housing shared by compressor and turbine ends.
+pub part ScrollHousing(hand: Ratio, mat: Text = "Cast Iron") {
+    name = "Turbo scroll housing"
+    about = "the passage grows in twelve steps around the wheel; the same casting shape serves the compressor and the turbine"
+    material = mat
+    core = revolve(outline: [[0, 5.2], [0, 48], [22, 48], [26, 36], [42, 33], [45, 36], [48, 36], [48, 5.2]] mm)
+
+    t1 = revolve(outline: [Arc { at: [21 mm, 63.5 mm], r: 20.5 mm }], sweep: 30.2 deg)
+    join t1 on core.end { lift = -54.5 mm, angle = 75 deg - hand * 105 deg, count = 1 }
+    p1 = cut(revolve(outline: [Arc { at: [21 mm, 63.5 mm], r: 17 mm }], sweep: 30.4 deg))
+    join p1 on core.end { lift = -51 mm, angle = 75 deg - hand * 105 deg, count = 1 }
+    t2 = revolve(outline: [Arc { at: [21 mm, 62.7 mm], r: 19.7 mm }], sweep: 30.2 deg)
+    join t2 on core.end { lift = -53.7 mm, angle = 75 deg - hand * 135 deg, count = 1 }
+    p2 = cut(revolve(outline: [Arc { at: [21 mm, 62.7 mm], r: 16.2 mm }], sweep: 30.4 deg))
+    join p2 on core.end { lift = -50.2 mm, angle = 75 deg - hand * 135 deg, count = 1 }
+    t3 = revolve(outline: [Arc { at: [21 mm, 61.9 mm], r: 18.9 mm }], sweep: 30.2 deg)
+    join t3 on core.end { lift = -52.9 mm, angle = 75 deg - hand * 165 deg, count = 1 }
+    p3 = cut(revolve(outline: [Arc { at: [21 mm, 61.9 mm], r: 15.4 mm }], sweep: 30.4 deg))
+    join p3 on core.end { lift = -49.4 mm, angle = 75 deg - hand * 165 deg, count = 1 }
+    t4 = revolve(outline: [Arc { at: [21 mm, 61.1 mm], r: 18.1 mm }], sweep: 30.2 deg)
+    join t4 on core.end { lift = -52.1 mm, angle = 75 deg - hand * 195 deg, count = 1 }
+    p4 = cut(revolve(outline: [Arc { at: [21 mm, 61.1 mm], r: 14.6 mm }], sweep: 30.4 deg))
+    join p4 on core.end { lift = -48.6 mm, angle = 75 deg - hand * 195 deg, count = 1 }
+    t5 = revolve(outline: [Arc { at: [21 mm, 60.3 mm], r: 17.3 mm }], sweep: 30.2 deg)
+    join t5 on core.end { lift = -51.3 mm, angle = 75 deg - hand * 225 deg, count = 1 }
+    p5 = cut(revolve(outline: [Arc { at: [21 mm, 60.3 mm], r: 13.8 mm }], sweep: 30.4 deg))
+    join p5 on core.end { lift = -47.8 mm, angle = 75 deg - hand * 225 deg, count = 1 }
+    t6 = revolve(outline: [Arc { at: [21 mm, 59.5 mm], r: 16.5 mm }], sweep: 30.2 deg)
+    join t6 on core.end { lift = -50.5 mm, angle = 75 deg - hand * 255 deg, count = 1 }
+    p6 = cut(revolve(outline: [Arc { at: [21 mm, 59.5 mm], r: 13 mm }], sweep: 30.4 deg))
+    join p6 on core.end { lift = -47 mm, angle = 75 deg - hand * 255 deg, count = 1 }
+    t7 = revolve(outline: [Arc { at: [21 mm, 58.7 mm], r: 15.7 mm }], sweep: 30.2 deg)
+    join t7 on core.end { lift = -49.7 mm, angle = 75 deg - hand * 285 deg, count = 1 }
+    p7 = cut(revolve(outline: [Arc { at: [21 mm, 58.7 mm], r: 12.2 mm }], sweep: 30.4 deg))
+    join p7 on core.end { lift = -46.2 mm, angle = 75 deg - hand * 285 deg, count = 1 }
+    t8 = revolve(outline: [Arc { at: [21 mm, 57.9 mm], r: 14.9 mm }], sweep: 30.2 deg)
+    join t8 on core.end { lift = -48.9 mm, angle = 75 deg - hand * 315 deg, count = 1 }
+    p8 = cut(revolve(outline: [Arc { at: [21 mm, 57.9 mm], r: 11.4 mm }], sweep: 30.4 deg))
+    join p8 on core.end { lift = -45.4 mm, angle = 75 deg - hand * 315 deg, count = 1 }
+    t9 = revolve(outline: [Arc { at: [21 mm, 57.1 mm], r: 14.1 mm }], sweep: 30.2 deg)
+    join t9 on core.end { lift = -48.1 mm, angle = 75 deg - hand * 345 deg, count = 1 }
+    p9 = cut(revolve(outline: [Arc { at: [21 mm, 57.1 mm], r: 10.6 mm }], sweep: 30.4 deg))
+    join p9 on core.end { lift = -44.6 mm, angle = 75 deg - hand * 345 deg, count = 1 }
+    t10 = revolve(outline: [Arc { at: [21 mm, 56.3 mm], r: 13.3 mm }], sweep: 30.2 deg)
+    join t10 on core.end { lift = -47.3 mm, angle = 75 deg - hand * 375 deg, count = 1 }
+    p10 = cut(revolve(outline: [Arc { at: [21 mm, 56.3 mm], r: 9.8 mm }], sweep: 30.4 deg))
+    join p10 on core.end { lift = -43.8 mm, angle = 75 deg - hand * 375 deg, count = 1 }
+    t11 = revolve(outline: [Arc { at: [21 mm, 55.5 mm], r: 12.5 mm }], sweep: 30.2 deg)
+    join t11 on core.end { lift = -46.5 mm, angle = 75 deg - hand * 405 deg, count = 1 }
+    p11 = cut(revolve(outline: [Arc { at: [21 mm, 55.5 mm], r: 9 mm }], sweep: 30.4 deg))
+    join p11 on core.end { lift = -43 mm, angle = 75 deg - hand * 405 deg, count = 1 }
+    t12 = revolve(outline: [Arc { at: [21 mm, 54.7 mm], r: 11.7 mm }], sweep: 30.2 deg)
+    join t12 on core.end { lift = -45.7 mm, angle = 75 deg - hand * 435 deg, count = 1 }
+    p12 = cut(revolve(outline: [Arc { at: [21 mm, 54.7 mm], r: 8.2 mm }], sweep: 30.4 deg))
+    join p12 on core.end { lift = -42.2 mm, angle = 75 deg - hand * 435 deg, count = 1 }
+
+    neck = cylinder(d: 41 mm, length: 75 mm)
+    join neck on core.end { lift = -34 mm, at = hand * 63.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+    flange = cylinder(d: 62 mm, length: 8 mm)
+    join flange on core.end { lift = -34 mm, at = hand * 63.5 mm, across = 67 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+    throat = cut(cylinder(d: 34 mm, length: 77 mm))
+    join throat on core.end { lift = -34 mm, at = hand * 63.5 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+    gap = cut(cylinder(d: 122 mm, length: 6 mm))
+    join gap on core.end { lift = -46.5 mm, count = 1 }
+    room = cut(revolve(outline: [[0, 0], [0, 38], [8.5, 38], [9, 36], [13, 31.6], [21, 28.1], [32, 27.1], [48, 30], [48, 0]] mm))
+    join room on core.end { lift = -48 mm, count = 1 }
+}
+
+/// Twelve-blade aluminium compressor impeller wheel.
+pub part CompressorWheel(mat: Text = "Aluminium") {
+    name = "Compressor wheel"
+    material = mat
+    hub = revolve(outline: [[0, 5.02], [0, 37], [2, 37], [4, 26], [9, 17], [17, 11.5], [28, 9], [30, 8], [30, 5.02]] mm)
+    blades = extrude(
+        length: 28 mm,
+        outline: [
+            polar(7.5 mm, 84.7 deg)
+            polar(11.7 mm, 80.1 deg)
+            polar(15.9 mm, 74.6 deg)
+            polar(20.1 mm, 68.7 deg)
+            polar(24.4 mm, 62.6 deg)
+            polar(28.6 mm, 56.5 deg)
+            polar(32.8 mm, 50.2 deg)
+            polar(37.0 mm, 43.9 deg)
+            polar(37.0 mm, 46.1 deg)
+            polar(32.8 mm, 52.7 deg)
+            polar(28.6 mm, 59.3 deg)
+            polar(24.4 mm, 65.9 deg)
+            polar(20.1 mm, 72.7 deg)
+            polar(15.9 mm, 79.7 deg)
+            polar(11.7 mm, 87.0 deg)
+            polar(7.5 mm, 95.3 deg)
+        ]
+    )
+    join blades on hub.end { lift = -29 mm, count = 12 }
+    shroud = cut(revolve(outline: [[0, 37], [0, 48], [30, 48], [30, 26.5], [19, 27.4], [11, 31], [6.5, 36], [6, 37]] mm))
+    join shroud on hub.end { lift = -29 mm, count = 1 }
+}
+
+/// Eleven-blade nickel-alloy turbine wheel.
+pub part TurbineWheel(mat: Text = "Nickel alloy 718") {
+    name = "Turbine wheel"
+    material = mat
+    hub = revolve(outline: [[0, 5.02], [0, 34], [2, 34], [5, 22], [11, 15], [20, 11], [30, 9], [30, 5.02]] mm)
+    blades = extrude(
+        length: 28 mm,
+        outline: [
+            polar(7.5 mm, 81.6 deg)
+            polar(11.7 mm, 87.5 deg)
+            polar(15.9 mm, 91.8 deg)
+            polar(20.1 mm, 95.4 deg)
+            polar(24.4 mm, 98.8 deg)
+            polar(28.6 mm, 102.1 deg)
+            polar(32.8 mm, 105.2 deg)
+            polar(37.0 mm, 108.3 deg)
+            polar(37.0 mm, 111.7 deg)
+            polar(32.8 mm, 109.1 deg)
+            polar(28.6 mm, 106.5 deg)
+            polar(24.4 mm, 104.0 deg)
+            polar(20.1 mm, 101.7 deg)
+            polar(15.9 mm, 99.7 deg)
+            polar(11.7 mm, 98.2 deg)
+            polar(7.5 mm, 98.4 deg)
+        ]
+    )
+    join blades on hub.end { lift = -29 mm, count = 11 }
+    shroud = cut(revolve(outline: [[0, 37], [0, 48], [30, 48], [30, 26.5], [19, 27.4], [11, 31], [6.5, 36], [6, 37]] mm))
+    join shroud on hub.end { lift = -29 mm, count = 1 }
+}
+
+/// Hardened steel shaft linking compressor and turbine wheels.
+pub part TurboShaft(mat: Text = "42CrMo4") {
+    name = "Turbo shaft"
+    material = mat
+    body = cylinder(d: 10 mm, length: 168 mm, start_chamfer: 1 mm, end_chamfer: 1 mm)
+}
+
+/// Hexagonal lock nut retaining one turbocharger wheel on the shaft.
+pub part ShaftNut(mat: Text = "Steel") {
+    name = "Turbo shaft nut"
+    material = mat
+    invariant tube_wall(13.85 mm, 10.04 mm) >= 1 mm, "turbo shaft nut wall thinner than 1 mm"
+    body = extrude(
+        length: 6 mm,
+        outline: for k in 0..6 {
+            polar(8 mm, k * 60 deg)
+        }
+    )
+    bore = cut(cylinder(d: 10.04 mm, length: 6 mm))
+    join bore on body.end { lift = -6 mm, count = 1 }
+}
+
+/// Complete turbocharger unit with bearing core, shaft, both wheels, nuts, and both scroll housings.
+pub part Turbocharger(layout: EngineLayout, hand: Ratio, spin: Angle = 0 deg) {
+    about = "one complete turbocharger: bearing housing, shaft, two wheels with their nuts and two scroll housings"
+    core = BearingHousing(mat: layout.materials.cap)
+    shaft = TurboShaft(mat: layout.materials.crank)
+    join shaft on core.body.end { lift = -129 mm, angle = spin, count = 1 }
+    cold_wheel = CompressorWheel(mat: layout.materials.block)
+    join cold_wheel on core.body.end { lift = 1 mm, angle = spin, count = 1 }
+    hot_wheel = TurbineWheel(mat: layout.materials.turbine)
+    join hot_wheel on core.body.start { lift = 1 mm, angle = -spin, count = 1 }
+    cold_nut = ShaftNut(mat: layout.materials.steel)
+    join cold_nut on core.body.end { lift = 31 mm, angle = spin, count = 1 }
+    hot_nut = ShaftNut(mat: layout.materials.steel)
+    join hot_nut on core.body.start { lift = 31 mm, angle = -spin, count = 1 }
+    cold = ScrollHousing(hand: hand, mat: layout.materials.cap)
+    join cold.core on core.body.end { count = 1 }
+    hot = ScrollHousing(hand: -hand, mat: layout.materials.cap)
+    join hot.core on core.body.start { angle = 180 deg, count = 1 }
+}

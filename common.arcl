@@ -1,0 +1,61 @@
+arcl 0.1.0
+
+/// Positive linear dimension used for mechanical geometry and clearances.
+pub type PositiveLen = Length where self > 0 mm
+
+/// Wall thickness satisfying the minimum manufacturable tube wall rule.
+pub type SafeWall = Length where self >= 1 mm
+
+/// Converts polar radius and angle coordinates into a 2D Cartesian point.
+pub fn polar(r: Length, a: Angle) -> List<Length> {
+    [r * cos(a), r * sin(a)]
+}
+
+/// Computes the radial wall thickness of a concentric cylinder or pipe.
+pub fn tube_wall(outer_d: PositiveLen, bore_d: PositiveLen) -> Length requires outer_d > bore_d, "outer diameter must exceed bore diameter" {
+    (outer_d - bore_d) / 2
+}
+
+/// Returns axial coordinates for one row of cylinders spaced by two pitches.
+pub fn row_offsets(start_pin: Ratio, pitch: PositiveLen, shift: Length, count: Count) -> List<Length> {
+    for k in 0..count {
+        (start_pin + 2 * k) * pitch + shift
+    }
+}
+
+/// Returns axial coordinates for paired valve positions across one row of cylinders.
+pub fn pair_offsets(start_pin: Ratio, pitch: PositiveLen, shift: Length, valve_half: PositiveLen, cylinders: Count = 4) -> List<Length> {
+    let total = cylinders * 2
+    for k in 0..total {
+        let cyl = floor(k / 2)
+        let side = (k - 2 * cyl) * 2 - 1
+        (start_pin + 2 * cyl) * pitch + shift + side * valve_half
+    }
+}
+
+/// Computes the axial distance from the oil ring bottom to the wrist pin crown inside a piston.
+pub fn piston_oil_ring_margin(
+    bore: PositiveLen,
+    stroke: PositiveLen,
+    lean: Angle,
+    offset: Length,
+    deck: PositiveLen,
+    squish: PositiveLen,
+    skirt: PositiveLen,
+    rod_l: PositiveLen,
+    wrist_pin_d: PositiveLen
+) -> Length {
+    let crank_r = stroke / 2
+    let highest = sqrt((rod_l + crank_r) ^ 2 - offset ^ 2)
+    let crown = (deck - squish + offset * sin(lean)) / cos(lean) - highest
+    let slope = bore / 2 * tan(lean)
+    let tall = skirt + crown - slope + 1.4 mm
+    let ring_bottom = tall - 18.45 mm
+    let pin_top = skirt + wrist_pin_d / 2
+    ring_bottom - pin_top
+}
+
+/// Returns the angular firing offset for a cylinder index from 0 to 15.
+pub fn firing_angle(order: List<Angle>, idx: Count) -> Angle {
+    order[idx]
+}

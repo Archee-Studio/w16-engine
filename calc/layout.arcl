@@ -1,0 +1,134 @@
+arcl 0.1.0
+
+use choices.{EngineChoices, EngineDuty}
+use common.{piston_oil_ring_margin, tube_wall}
+
+/// Single source of truth for all derived W16 dimensions, angles, capacity, compression, and safety margins.
+pub part EngineLayout(duty: EngineDuty, choices: EngineChoices) {
+    about = "Derived geometry and invariant checks computed once from EngineDuty and EngineChoices"
+    let cyl = choices.cylinder
+    let cr = choices.crank
+    let vt = choices.valvetrain
+    let pk = choices.packaging
+    let tb = choices.turbo
+
+    bore = cyl.bore
+    stroke = cyl.stroke
+    lean = cyl.lean
+    left_bank = cyl.left_bank
+    right_bank = cyl.right_bank
+    rod_l = cyl.rod_l
+    pitch = cyl.pitch
+    offset = cyl.offset
+    apart = cyl.apart
+    skirt = cyl.skirt
+    piston_gap = cyl.piston_gap
+    land_gap = cyl.land_gap
+    squish = cyl.squish
+    deck = cyl.deck
+    pockets = cyl.pockets
+    wrist_pin_d = cyl.wrist_pin_d
+    wrist_pin_bore = cyl.wrist_pin_bore
+
+    main_d = cr.main_d
+    pin_d = cr.pin_d
+    main_w = cr.main_w
+    web = cr.web
+    crank_fillet = cr.crank_fillet
+    rod_w = cr.rod_w
+    pin_l = cyl.pitch - cr.main_w - 2 * cr.web
+    firing_order = cr.firing_order
+
+    valve_half = vt.valve_half
+    seat = vt.seat
+    spread = vt.spread
+    cam_out = vt.cam_out
+    cam_up = vt.cam_up
+    base_r = vt.base_r
+    nose_r = vt.nose_r
+    lift_top = vt.lift_top
+    cam_half = vt.cam_half
+    peak_in = vt.peak_in
+    peak_out = vt.peak_out
+    intake_d = vt.intake_d
+    exhaust_d = vt.exhaust_d
+    intake_throat = vt.throat_ratio * vt.intake_d
+    exhaust_throat = vt.throat_ratio * vt.exhaust_d
+
+    plug_lean = pk.plug_lean
+    face = pk.face
+    port_rise = pk.port_rise
+    log_up = pk.log_up
+    plenum_out = pk.plenum_out
+    plenum_up = pk.plenum_up
+    charge_up = pk.charge_up
+
+    turbo_out = tb.turbo_out
+    turbo_up = tb.turbo_up
+    log_out = tb.turbo_out + tb.scroll_offset
+
+    materials = choices.materials
+
+    crank_r = cyl.stroke / 2
+    tdc = cyl.lean + asin(cyl.offset / (crank_r + cyl.rod_l))
+    highest = sqrt((cyl.rod_l + crank_r) ^ 2 - cyl.offset ^ 2)
+    lowest = sqrt((cyl.rod_l - crank_r) ^ 2 - cyl.offset ^ 2)
+    crown = (cyl.deck - cyl.squish + cyl.offset * sin(cyl.lean)) / cos(cyl.lean) - highest
+    liner_end = lowest - cyl.skirt - 0.7 mm
+    travel = highest - lowest
+
+    piston_tip = cyl.skirt + crown
+    piston_slope = cyl.bore / 2 * tan(cyl.lean)
+    piston_tall = piston_tip - piston_slope + 1.4 mm
+    oil_ring_margin = piston_oil_ring_margin(
+        cyl.bore,
+        cyl.stroke,
+        cyl.lean,
+        cyl.offset,
+        cyl.deck,
+        cyl.squish,
+        cyl.skirt,
+        cyl.rod_l,
+        cyl.wrist_pin_d
+    )
+
+    capacity = 16 * pi / 4 * cyl.bore ^ 2 * travel
+    bore_side = cyl.offset * cos(cyl.lean) + liner_end * sin(cyl.lean)
+    bore_wall = sqrt(cyl.pitch ^ 2 + (2 * bore_side) ^ 2 * cos(cyl.lean) ^ 2) - cyl.bore
+    clearance = pi / 4 * cyl.bore ^ 2 * cyl.squish / cos(cyl.lean) + cyl.pockets
+    compression = 1 + pi / 4 * cyl.bore ^ 2 * travel / clearance
+
+    plug_out = cyl.offset / cos(cyl.lean) + vt.seat * tan(cyl.lean)
+    near_lean = atan((vt.cam_out - plug_out - vt.spread) / (vt.cam_up - vt.seat))
+    far_lean = atan((vt.cam_out + plug_out - vt.spread) / (vt.cam_up - vt.seat))
+    port_near = vt.seat + 14 mm * cos(near_lean) + (pk.face - plug_out - vt.spread - 14 mm * sin(near_lean)) * tan(pk.port_rise)
+    port_far = vt.seat + 14 mm * cos(far_lean) + (pk.face + plug_out - vt.spread - 14 mm * sin(far_lean)) * tan(pk.port_rise)
+
+    nose = vt.base_r + vt.lift_top - vt.nose_r
+    ramp = (nose ^ 2 - (vt.base_r - vt.nose_r) ^ 2) / (2 * (vt.base_r - vt.nose_r - nose * cos(vt.cam_half)))
+    ramp_end = atan(ramp * sin(vt.cam_half) / (nose + ramp * cos(vt.cam_half)))
+
+    pin_angles = for idx in 0..8 {
+        let row_sign = if idx - 2 * floor(idx / 2) == 0 { 1 } else { -1 }
+        cyl.left_bank + row_sign * tdc - cr.firing_order[idx]
+    }
+
+    left_fires = for idx in 0..8 {
+        cr.firing_order[idx]
+    }
+
+    right_fires = for idx in 0..8 {
+        cr.firing_order[idx + 8]
+    }
+
+    intake_seat_width = vt.intake_d - intake_throat
+    exhaust_seat_width = vt.exhaust_d - exhaust_throat
+
+    invariant pin_l >= 2 * cr.rod_w, "crank pin must fit two connecting rods side by side"
+    invariant bore_wall >= duty.min_bore_wall, "the metal between two neighbouring bores must meet the duty floor"
+    invariant compression >= duty.compression_min && compression <= duty.compression_max, "compression ratio outside duty window"
+    invariant capacity >= duty.capacity_min && capacity <= duty.capacity_max, "swept capacity outside duty window"
+    invariant intake_seat_width >= duty.min_valve_seat && exhaust_seat_width >= duty.min_valve_seat, "valve seat width below minimum metal margin"
+    invariant tube_wall(cyl.wrist_pin_d, cyl.wrist_pin_bore) >= duty.min_wall, "wrist pin wall thinner than duty minimum"
+    invariant oil_ring_margin > 0 mm, "piston oil ring groove interferes with wrist pin; shorten rod_l or raise deck"
+}

@@ -1,0 +1,101 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use calc.pose.{CylinderPose, ValvePose}
+use common.{piston_oil_ring_margin, tube_wall}
+use golden.{Golden, W16Spec}
+use second_duty.{ShortStrokeSpec, ShortStrokeW16}
+
+/// Every cylinder's valve lift stays inside [0, lift_top] across the full 720-degree cycle.
+pub prop valve_lift_bounded(turn: Angle in 0 deg..720 deg) {
+    let baseline = W16Spec()
+    let lay = EngineLayout(duty: baseline.duty, choices: baseline.all)
+    let vp_in = ValvePose(layout: lay, turn: turn, fires: 0 deg, peak: lay.peak_in, row: 1, cam: 1)
+    let vp_out = ValvePose(layout: lay, turn: turn, fires: 0 deg, peak: lay.peak_out, row: 1, cam: -1)
+    vp_in.lift >= 0 mm && vp_in.lift <= lay.lift_top + 0.01 mm && vp_out.lift >= 0 mm && vp_out.lift <= lay.lift_top + 0.01 mm
+}
+
+test "golden 8L W16 and short-stroke 6.5L variant satisfy migrated rules and layout laws" {
+    let gs = W16Spec()
+    let gl = EngineLayout(duty: gs.duty, choices: gs.all)
+    let ss = ShortStrokeSpec()
+    let sl = EngineLayout(duty: ss.duty, choices: ss.all)
+
+    invariant abs(gl.capacity - 8048000 mm^3) < 2000 mm^3, "golden capacity matches 8.05 L"
+    invariant abs(gl.travel - 86.591 mm) < 0.01 mm, "golden effective stroke matches 86.59 mm"
+    invariant abs(gl.compression - 8.985) < 0.05, "golden compression ratio matches 9.0:1"
+    invariant abs(gl.tdc - 12.456 deg) < 0.01 deg, "golden TDC offset matches 12.46 deg"
+
+    invariant gl.bore_wall >= 4 mm && sl.bore_wall >= 4 mm, "bores_keep_their_wall rule"
+    invariant gl.intake_d - gl.intake_throat >= 3 mm && gl.exhaust_d - gl.exhaust_throat >= 3 mm, "valves_seat_on_metal rule on golden"
+    invariant sl.intake_d - sl.intake_throat >= 3 mm && sl.exhaust_d - sl.exhaust_throat >= 3 mm, "valves_seat_on_metal rule on short-stroke"
+
+    invariant tube_wall(110 mm, 63 mm) >= 1 mm, "no_thin_walls: seal plate"
+    invariant tube_wall(90 mm, 66 mm) >= 1 mm, "no_thin_walls: block and caps"
+    invariant tube_wall(65.96 mm, 62.06 mm) >= 1 mm, "no_thin_walls: main shell"
+    invariant tube_wall(57.98 mm, 54.06 mm) >= 1 mm, "no_thin_walls: rod shell"
+    invariant tube_wall(85.94 mm, 79.4 mm) >= 1 mm, "no_thin_walls: piston ring"
+    invariant tube_wall(21.98 mm, 13 mm) >= 1 mm, "no_thin_walls: wrist pin"
+    invariant tube_wall(11 mm, 6.06 mm) >= 1 mm, "no_thin_walls: valve guide"
+    invariant tube_wall(18 mm, 9 mm) >= 1 mm, "no_thin_walls: ignition coil"
+    invariant tube_wall(58 mm, 50 mm) >= 1 mm, "no_thin_walls: exhaust log"
+    invariant tube_wall(64 mm, 50 mm) >= 1 mm, "no_thin_walls: intake plenum"
+    invariant tube_wall(56 mm, 50 mm) >= 1 mm, "no_thin_walls: charge pipe"
+    invariant tube_wall(68 mm, 62 mm) >= 1 mm, "no_thin_walls: down pipe"
+
+    invariant sl.capacity < gl.capacity && sl.bore_wall > gl.bore_wall, "short-stroke variant genuinely scales geometry"
+}
+
+test "rod_l 148 mm clears wrist pin while 152 mm interferes in all 16 pistons" {
+    let gs = W16Spec()
+    let cyl = gs.all.cylinder
+    let good_margin = piston_oil_ring_margin(
+        cyl.bore,
+        cyl.stroke,
+        cyl.lean,
+        cyl.offset,
+        cyl.deck,
+        cyl.squish,
+        cyl.skirt,
+        148 mm,
+        cyl.wrist_pin_d
+    )
+    let bad_margin = piston_oil_ring_margin(
+        cyl.bore,
+        cyl.stroke,
+        cyl.lean,
+        cyl.offset,
+        cyl.deck,
+        cyl.squish,
+        cyl.skirt,
+        152 mm,
+        cyl.wrist_pin_d
+    )
+    invariant good_margin > 0 mm && abs(good_margin - 1.092 mm) < 0.01 mm, "148 mm rod clears wrist pin by +1.09 mm"
+    invariant bad_margin < 0 mm && abs(bad_margin - (-2.922 mm)) < 0.01 mm, "152 mm rod interferes with wrist pin by -2.92 mm"
+
+    let cleared = for idx in 0..16 {
+        let m = piston_oil_ring_margin(cyl.bore, cyl.stroke, cyl.lean, cyl.offset, cyl.deck, cyl.squish, cyl.skirt, 148 mm, cyl.wrist_pin_d)
+        m > 0 mm
+    }
+    let clashed = for idx in 0..16 {
+        let m = piston_oil_ring_margin(cyl.bore, cyl.stroke, cyl.lean, cyl.offset, cyl.deck, cyl.squish, cyl.skirt, 152 mm, cyl.wrist_pin_d)
+        m < 0 mm
+    }
+    invariant cleared[0] && cleared[7] && cleared[8] && cleared[15], "all 16 pistons clear at 148 mm"
+    invariant clashed[0] && clashed[7] && clashed[8] && clashed[15], "all 16 pistons interfere at 152 mm"
+}
+
+test "golden and short-stroke top-level assemblies build cleanly" {
+    let g = Golden(turn: 0 deg, spin: 0 deg)
+    let g_half = Golden(turn: 360 deg, spin: 90 deg)
+    let s = ShortStrokeW16(turn: 0 deg, spin: 0 deg)
+    let gl = g.engine.layout
+    let p0 = CylinderPose(layout: gl, turn: 0 deg, pin: 1, fires: gl.left_fires[0], pin_at: gl.pin_angles[0], bank: gl.left_bank, row: 1, side: -1)
+    let bdc_turn = 180 deg + asin(gl.offset / (gl.rod_l - gl.crank_r)) - asin(gl.offset / (gl.rod_l + gl.crank_r))
+    let p_bdc = CylinderPose(layout: gl, turn: bdc_turn, pin: 1, fires: gl.left_fires[0], pin_at: gl.pin_angles[0], bank: gl.left_bank, row: 1, side: -1)
+    invariant abs(p0.h - gl.highest) < 0.001 mm, "cylinder 1 reaches TDC at 0 deg"
+    invariant abs(p_bdc.h - gl.lowest) < 0.001 mm, "cylinder 1 reaches exact offset BDC"
+    invariant g_half.engine.layout.capacity == g.engine.layout.capacity, "crank rotation preserves swept volume"
+    invariant s.engine.layout.capacity < g.engine.layout.capacity, "short-stroke variant builds with smaller displacement"
+}

@@ -1,0 +1,137 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use common.{PositiveLen, piston_oil_ring_margin, tube_wall}
+use std.mcad.shape.{block, cylinder, extrude, revolve, tube}
+
+/// Machined piston blank with slanted crown matching the 15-degree bank V-angle.
+pub part PistonBlank(layout: EngineLayout, row: Ratio) {
+    name = "Piston"
+    material = layout.materials.piston
+    let tip = layout.piston_tip
+    let slope = layout.piston_slope
+    let tall = layout.piston_tall
+    let skirt_r = (layout.bore - layout.piston_gap) / 2
+    let land_r = (layout.bore - layout.land_gap) / 2
+    let groove_floor = layout.bore / 2 - 3.5 mm
+    body = revolve(
+        outline: [
+            [0 mm, skirt_r - 5.4 mm]
+            [0 mm, skirt_r]
+            [tall - 18.5 mm, skirt_r]
+            [tall - 18.5 mm, groove_floor]
+            [tall - 15.9 mm, groove_floor]
+            [tall - 15.9 mm, land_r + 0.2 mm]
+            [tall - 12.5 mm, land_r + 0.2 mm]
+            [tall - 12.5 mm, groove_floor]
+            [tall - 10.9 mm, groove_floor]
+            [tall - 10.9 mm, land_r]
+            [tall - 8 mm, land_r]
+            [tall - 8 mm, groove_floor]
+            [tall - 6.4 mm, groove_floor]
+            [tall - 6.4 mm, land_r]
+            [tip + slope, land_r]
+            [tip + slope, 0 mm]
+            [tall - 9 mm, 0 mm]
+            [tall - 9 mm, 31 mm]
+            [tall - 13 mm, 35 mm]
+            [32 mm, skirt_r - 5.4 mm]
+        ]
+    )
+    slant = cut(
+        extrude(
+            length: 100 mm,
+            outline: [
+                [-60 mm, -60 mm * row * tan(layout.lean)]
+                [60 mm, 60 mm * row * tan(layout.lean)]
+                [60 mm, 40 mm]
+                [-60 mm, 40 mm]
+            ]
+        )
+    )
+    join slant on body.start {
+        lift = -tip
+        at = -50 mm
+        count = 1
+        yaw = 90 deg
+        angle = -90 deg
+    }
+    bosses = cylinder(d: 32 mm, length: 28 mm)
+    join bosses on body.start {
+        lift = -layout.skirt
+        at = [9.5 mm, -37.5 mm]
+        count = 1
+        yaw = 90 deg
+    }
+    eye = cut(cylinder(d: 22 mm, length: 100 mm))
+    join eye on body.start {
+        lift = -layout.skirt
+        at = -50 mm
+        count = 1
+        yaw = 90 deg
+    }
+}
+
+/// Split piston compression or oil control ring.
+pub part PistonRing(layout: EngineLayout, tall: PositiveLen) {
+    name = "Piston ring"
+    bends = true
+    material = layout.materials.steel
+    invariant tube_wall(layout.bore - 0.06 mm, layout.bore - 6.6 mm) >= 1 mm, "piston ring wall thinner than 1 mm"
+    body = tube(d: layout.bore - 0.06 mm, bore: layout.bore - 6.6 mm, length: tall)
+    gap = cut(block(length: tall, width: 0.4 mm, height: 8 mm))
+    join gap on body.end {
+        lift = -tall
+        across = layout.bore / 2 - 2 mm
+        count = 1
+    }
+}
+
+/// Hollow hardened steel wrist pin linking piston and connecting rod small end.
+pub part WristPin(layout: EngineLayout) {
+    name = "Wrist pin"
+    material = layout.materials.steel
+    invariant tube_wall(layout.wrist_pin_d, layout.wrist_pin_bore) >= 1 mm, "wrist pin wall thinner than 1 mm"
+    body = tube(d: layout.wrist_pin_d, bore: layout.wrist_pin_bore, length: 66 mm)
+}
+
+/// Complete piston assembly whose slanted crown meets the cylinder head flat.
+pub part Piston(layout: EngineLayout, row: Ratio) {
+    about = "Piston blank with three rings and wrist pin; oil ring must clear wrist pin crown"
+    let tall = layout.piston_tall
+    let oil_margin = piston_oil_ring_margin(
+        layout.bore,
+        layout.stroke,
+        layout.lean,
+        layout.offset,
+        layout.deck,
+        layout.squish,
+        layout.skirt,
+        layout.rod_l,
+        layout.wrist_pin_d
+    )
+    invariant oil_margin > 0 mm, "oil ring interferes with wrist pin inside piston"
+    body = PistonBlank(layout: layout, row: row)
+    low = PistonRing(layout: layout, tall: 2.5 mm)
+    join low on body.body.start {
+        lift = 15.95 mm - tall
+        count = 1
+    }
+    middle = PistonRing(layout: layout, tall: 1.5 mm)
+    join middle on body.body.start {
+        lift = 10.95 mm - tall
+        count = 1
+    }
+    top = PistonRing(layout: layout, tall: 1.5 mm)
+    join top on body.body.start {
+        lift = 6.45 mm - tall
+        count = 1
+    }
+    pin = WristPin(layout: layout)
+    join pin on body.body.start {
+        lift = -layout.skirt
+        at = -33 mm
+        count = 1
+        yaw = 90 deg
+    }
+}

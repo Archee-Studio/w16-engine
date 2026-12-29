@@ -1,0 +1,92 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+
+/// Instantaneous piston and connecting rod kinematics for one cylinder at a given crank angle.
+pub part CylinderPose(
+    layout: EngineLayout,
+    turn: Angle,
+    pin: Count,
+    fires: Angle,
+    pin_at: Angle,
+    bank: Angle,
+    row: Ratio,
+    side: Ratio
+) {
+    about = "Piston crown height, wrist pin centre, and rod swing angle for one cylinder"
+    x = (pin - 0.5) * layout.pitch + side * layout.apart
+    let axis = row * layout.lean
+    let throw = pin_at + turn - bank
+    let top = pin_at + fires - bank - axis
+    let top_h = layout.crank_r * cos(top) + sqrt(layout.rod_l ^ 2 - (row * layout.offset - layout.crank_r * sin(top)) ^ 2)
+    let swing = asin((row * layout.offset - layout.crank_r * sin(throw - axis)) / layout.rod_l)
+    h = layout.crank_r * cos(throw - axis) + layout.rod_l * cos(swing)
+    up = (h - layout.skirt) * cos(layout.lean) - layout.offset * sin(layout.lean)
+    out = -row * (layout.offset * cos(layout.lean) + (h - layout.skirt) * sin(layout.lean))
+    wrist_up = h * cos(layout.lean) - layout.offset * sin(layout.lean)
+    wrist_out = -row * (layout.offset * cos(layout.lean) + h * sin(layout.lean))
+    tilt = -90 deg - axis
+    rod = axis + swing
+    crown_up = (h + layout.crown) * cos(layout.lean) - layout.offset * sin(layout.lean)
+    invariant abs(top_h - layout.highest) <= 0.001 mm, "the piston must reach top dead centre at its firing angle"
+    invariant crown_up <= layout.deck - layout.squish + 0.001 mm, "the piston must preserve squish clearance to the head"
+}
+
+/// Instantaneous lift and geometry for one pair of valves riding a flat follower cam profile.
+pub part ValvePose(
+    layout: EngineLayout,
+    turn: Angle,
+    fires: Angle,
+    peak: Angle,
+    row: Ratio,
+    cam: Ratio
+) {
+    about = "Valve lean, stem length, guide location, and cam-driven lift at crank angle"
+    let from_side = row * (layout.offset / cos(layout.lean) + layout.seat * tan(layout.lean)) + cam * layout.spread
+    let to_side = cam * layout.cam_out
+    let rise = layout.cam_up - layout.seat
+    lean = atan((to_side - from_side) / rise)
+    far = rise / cos(lean)
+    let from_peak = acos(cos((turn - fires - peak) / 2))
+    let on_ramp = layout.ramp * (1 - cos(layout.cam_half - from_peak))
+    let on_nose = layout.nose * cos(from_peak) + layout.nose_r - layout.base_r
+    lift = if from_peak >= layout.cam_half {
+        0 mm
+    } else {
+        if from_peak >= layout.ramp_end {
+            on_ramp
+        } else {
+            on_nose
+        }
+    }
+    long = far - layout.base_r - 3.05 mm
+    tilt = -90 deg - lean
+    up = layout.seat - lift * cos(lean)
+    out = -(from_side - lift * sin(lean))
+    foot = long - 50 mm
+    guide_up = layout.seat + (foot - 30 mm) * cos(lean)
+    guide_out = -(from_side + (foot - 30 mm) * sin(lean))
+    invariant lift >= 0 mm && lift <= layout.lift_top + 0.01 mm, "valve lift must stay within cam lobe limits"
+}
+
+/// Complete kinematic and mounting specification for one cylinder at a crank angle.
+pub part CylinderUnitPlan(
+    layout: EngineLayout,
+    turn: Angle,
+    pin: Count,
+    fires: Angle,
+    pin_at: Angle,
+    bank: Angle,
+    row: Ratio,
+    side: Ratio,
+    cam_in: Ratio,
+    cam_out: Ratio
+) {
+    about = "Derived piston, rod, plug, coil, and valve poses for one cylinder"
+    pose = CylinderPose(layout: layout, turn: turn, pin: pin, fires: fires, pin_at: pin_at, bank: bank, row: row, side: side)
+    in_pose = ValvePose(layout: layout, turn: turn, fires: fires, peak: layout.peak_in, row: row, cam: cam_in)
+    out_pose = ValvePose(layout: layout, turn: turn, fires: fires, peak: layout.peak_out, row: row, cam: cam_out)
+    plug_at = -row * (layout.plug_out + 2 mm * sin(layout.plug_lean))
+    coil_at = -row * (layout.plug_out - 35 mm * sin(layout.plug_lean))
+    plug_tilt = -90 deg + row * layout.plug_lean
+}

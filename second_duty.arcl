@@ -1,0 +1,87 @@
+arcl 0.1.0
+
+use assembly.{W16Engine}
+use choices.{CrankChoices, CylinderChoices, EngineChoices, EngineDuty, MaterialChoices, PackagingChoices, TurboChoices, ValvetrainChoices}
+
+/// Second distinct engine specification proving the W16 architecture is genuinely parametric.
+pub part ShortStrokeSpec() {
+    about = "6.5-litre high-revving short-stroke W16 variant sharing the same EngineLayout and W16Engine"
+    let bore = 82 mm assumed "reduced bore for higher bore wall margin"
+    let stroke = 76 mm assumed "shortened stroke for higher rev ceiling"
+    let lean = 7.5 deg given "15 degrees between the two rows of a bank"
+    let left_bank = 135 deg given "90 degrees between the banks"
+    let right_bank = 225 deg given "90 degrees between the banks"
+    let rod_l = 148 mm assumed "shared forging length"
+    let pitch = 73 mm assumed "shared block pitch"
+    let offset = 16.5 mm assumed "shared bore offset"
+    let apart = 9 mm assumed "half of two rods side by side on one pin"
+    let skirt = 20 mm assumed "pin to skirt"
+    let piston_gap = 0.2 mm assumed "skirt to bore, on the diameter"
+    let land_gap = 1 mm assumed "top land clearance"
+    let squish = 4 mm assumed "tighter squish for compact chamber"
+    let deck = 226 mm assumed "shared block deck height"
+    let pockets = 28000 mm^3 assumed "smaller valve pockets for smaller valves"
+    let main_d = 62 mm assumed "shared main journal diameter"
+    let pin_d = 54 mm assumed "shared crank pin diameter"
+    let main_w = 19 mm assumed "shared main journal width"
+    let web = 9 mm assumed "shared web thickness"
+    let crank_fillet = 2 mm assumed "shared fillet radius"
+    let rod_w = 16.8 mm assumed "shared rod width"
+    let intake_d = 30 mm assumed "smaller intake valves matched to 82 mm bore"
+    let exhaust_d = 26 mm assumed "smaller exhaust valves matched to 82 mm bore"
+
+    duty = EngineDuty(
+        capacity_min: 6300000 mm^3,
+        capacity_max: 6600000 mm^3,
+        compression_min: 8.5,
+        compression_max: 9.8,
+        min_bore_wall: 4 mm,
+        min_valve_seat: 3 mm,
+        min_wall: 1 mm
+    )
+    cylinder = CylinderChoices(
+        bore: bore,
+        stroke: stroke,
+        lean: lean,
+        left_bank: left_bank,
+        right_bank: right_bank,
+        rod_l: rod_l,
+        pitch: pitch,
+        offset: offset,
+        apart: apart,
+        skirt: skirt,
+        piston_gap: piston_gap,
+        land_gap: land_gap,
+        squish: squish,
+        deck: deck,
+        pockets: pockets
+    )
+    crank = CrankChoices(
+        main_d: main_d,
+        pin_d: pin_d,
+        main_w: main_w,
+        web: web,
+        crank_fillet: crank_fillet,
+        rod_w: rod_w,
+        firing_order: [0, 585, 450, 135, 630, 315, 180, 405, 90, 675, 540, 225, 360, 45, 270, 495] deg
+    )
+    valvetrain = ValvetrainChoices(
+        intake_d: intake_d,
+        exhaust_d: exhaust_d
+    )
+    all = EngineChoices(
+        cylinder: cylinder,
+        crank: crank,
+        valvetrain: valvetrain,
+        packaging: PackagingChoices(),
+        turbo: TurboChoices(),
+        materials: MaterialChoices()
+    )
+}
+
+/// Top-level short-stroke W16 variant assembly.
+pub part ShortStrokeW16(turn: Angle = 0 deg, spin: Angle = 0 deg) {
+    about = "6.5-litre short-stroke variant confirming zero hardcoded geometry"
+    baseline = ShortStrokeSpec()
+    engine = W16Engine(duty: baseline.duty, choices: baseline.all, turn: turn, spin: spin)
+}

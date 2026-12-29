@@ -1,0 +1,9 @@
+arcl 0.1.0
+
+package {
+    name: "w16-engine"
+    version: "0.1.0"
+    grants: []
+    deps: ["std"]
+    description: "An 8 litre quad-turbo W16 engine driven by a single crank angle in canonical Arc 0.1.0"
+}
