@@ -1,0 +1,132 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use common.{row_offsets, tube_wall}
+use std.mcad.shape.{cylinder, extrude, sweep, tube}
+
+/// Four-into-one exhaust manifold feeding one turbocharger turbine inlet.
+pub part ExhaustManifold(layout: EngineLayout, hand: Ratio, odd_up: Length, even_up: Length, exit: Length) {
+    name = "Exhaust manifold"
+    about = "four primaries, one from each cylinder, into one log above one turbine"
+    material = layout.materials.steel
+    invariant tube_wall(58 mm, 50 mm) >= 1 mm, "exhaust log wall thinner than 1 mm"
+    invariant tube_wall(38 mm, 33 mm) >= 1 mm, "exhaust primary wall thinner than 1 mm"
+    invariant tube_wall(41 mm, 34 mm) >= 1 mm, "exhaust neck wall thinner than 1 mm"
+    let out = layout.log_out - layout.face - 12.5 mm
+    let plate = [[-7, -20], [7, -20], [7, 20], [-7, 20]] mm
+    let slot = [[-7, -13.5], [6, -13.5], [6, 13.5], [-7, 13.5]] mm
+    let odd_plate_lifts = row_offsets(-3.5, layout.pitch, -20 mm, 2)
+    let odd_pipe_lifts = row_offsets(-3.5, layout.pitch, 14 mm, 2)
+    let odd_slot_lifts = row_offsets(-3.5, layout.pitch, -16.5 mm, 2)
+    let even_plate_lifts = row_offsets(-2.5, layout.pitch, -20 mm, 2)
+    let even_pipe_lifts = row_offsets(-2.5, layout.pitch, 14 mm, 2)
+    let even_slot_lifts = row_offsets(-2.5, layout.pitch, -16.5 mm, 2)
+    let odd_path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [layout.log_up - odd_up, 0 mm, out]]
+    let even_path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [layout.log_up - even_up, 0 mm, out]]
+
+    log = cylinder(d: 58 mm, length: 4 * layout.pitch - 28 mm)
+    hollow = cut(cylinder(d: 50 mm, length: 4 * layout.pitch - 36 mm))
+    join hollow on log.end { lift = 32 mm - 4 * layout.pitch, count = 1 }
+
+    odd_plates = extrude(length: 68 mm, outline: plate)
+    join odd_plates on log.end { lift = odd_plate_lifts, at = -hand * (layout.log_out - layout.face - 7 mm), across = odd_up - layout.log_up, count = 1 }
+    odd_pipes = sweep(path: odd_path, d: 38 mm, bend: 28 mm)
+    join odd_pipes on log.end { lift = odd_pipe_lifts, at = -hand * out, across = odd_up - layout.log_up, yaw = hand * 90 deg, count = 1 }
+    odd_ways = cut(sweep(path: odd_path, d: 33 mm, bend: 28 mm))
+    join odd_ways on log.end { lift = odd_pipe_lifts, at = -hand * out, across = odd_up - layout.log_up, yaw = hand * 90 deg, count = 1 }
+    odd_slots = cut(extrude(length: 61 mm, outline: slot))
+    join odd_slots on log.end { lift = odd_slot_lifts, at = -hand * (layout.log_out - layout.face - 5 mm), across = odd_up - layout.log_up, count = 1 }
+
+    even_plates = extrude(length: 68 mm, outline: plate)
+    join even_plates on log.end { lift = even_plate_lifts, at = -hand * (layout.log_out - layout.face - 7 mm), across = even_up - layout.log_up, count = 1 }
+    even_pipes = sweep(path: even_path, d: 38 mm, bend: 28 mm)
+    join even_pipes on log.end { lift = even_pipe_lifts, at = -hand * out, across = even_up - layout.log_up, yaw = hand * 90 deg, count = 1 }
+    even_ways = cut(sweep(path: even_path, d: 33 mm, bend: 28 mm))
+    join even_ways on log.end { lift = even_pipe_lifts, at = -hand * out, across = even_up - layout.log_up, yaw = hand * 90 deg, count = 1 }
+    even_slots = cut(extrude(length: 61 mm, outline: slot))
+    join even_slots on log.end { lift = even_slot_lifts, at = -hand * (layout.log_out - layout.face - 5 mm), across = even_up - layout.log_up, count = 1 }
+
+    neck = cylinder(d: 41 mm, length: layout.log_up - layout.turbo_up - 75 mm)
+    join neck on log.end { lift = exit, yaw = 90 deg, tilt = 90 deg, count = 1 }
+    flange = cylinder(d: 62 mm, length: 8 mm)
+    join flange on log.end { lift = exit, across = layout.turbo_up + 83 mm - layout.log_up, yaw = 90 deg, tilt = 90 deg, count = 1 }
+    throat = cut(cylinder(d: 34 mm, length: layout.log_up - layout.turbo_up - 73 mm))
+    join throat on log.end { lift = exit, yaw = 90 deg, tilt = 90 deg, count = 1 }
+}
+
+/// Eight-runner intake plenum fed by front and rear charge pipes on one bank.
+pub part IntakeManifold(layout: EngineLayout, hand: Ratio, odd_up: Length, even_up: Length) {
+    name = "Intake manifold"
+    about = "eight runners from one plenum, fed by a turbo at each end"
+    material = layout.materials.head
+    invariant tube_wall(64 mm, 50 mm) >= 1 mm, "intake plenum wall thinner than 1 mm"
+    invariant tube_wall(38 mm, 33 mm) >= 1 mm, "intake runner wall thinner than 1 mm"
+    let out = layout.plenum_out - layout.face - 12.5 mm
+    let plate = [[-7, -20], [7, -20], [7, 20], [-7, 20]] mm
+    let slot = [[-7, -13.5], [6, -13.5], [6, 13.5], [-7, 13.5]] mm
+    let odd_plate_lifts = row_offsets(-7.5, layout.pitch, -20 mm, 4)
+    let odd_pipe_lifts = row_offsets(-7.5, layout.pitch, 14 mm, 4)
+    let odd_slot_lifts = row_offsets(-7.5, layout.pitch, -16.5 mm, 4)
+    let even_plate_lifts = row_offsets(-6.5, layout.pitch, -20 mm, 4)
+    let even_pipe_lifts = row_offsets(-6.5, layout.pitch, 14 mm, 4)
+    let even_slot_lifts = row_offsets(-6.5, layout.pitch, -16.5 mm, 4)
+    let odd_path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [layout.plenum_up - odd_up, 0 mm, out]]
+    let even_path = [[0 mm, 0 mm, 0 mm], [0 mm, 0 mm, out], [layout.plenum_up - even_up, 0 mm, out]]
+
+    log = cylinder(d: 64 mm, length: 8 * layout.pitch - 28 mm)
+    hollow = cut(cylinder(d: 50 mm, length: 8 * layout.pitch - 28 mm))
+    join hollow on log.end { lift = 28 mm - 8 * layout.pitch, count = 1 }
+
+    odd_plates = extrude(length: 68 mm, outline: plate)
+    join odd_plates on log.end { lift = odd_plate_lifts, at = -hand * (layout.plenum_out - layout.face - 7 mm), across = odd_up - layout.plenum_up, count = 1 }
+    odd_pipes = sweep(path: odd_path, d: 38 mm, bend: 28 mm)
+    join odd_pipes on log.end { lift = odd_pipe_lifts, at = -hand * out, across = odd_up - layout.plenum_up, yaw = hand * 90 deg, count = 1 }
+    odd_ways = cut(sweep(path: odd_path, d: 33 mm, bend: 28 mm))
+    join odd_ways on log.end { lift = odd_pipe_lifts, at = -hand * out, across = odd_up - layout.plenum_up, yaw = hand * 90 deg, count = 1 }
+    odd_slots = cut(extrude(length: 61 mm, outline: slot))
+    join odd_slots on log.end { lift = odd_slot_lifts, at = -hand * (layout.plenum_out - layout.face - 5 mm), across = odd_up - layout.plenum_up, count = 1 }
+
+    even_plates = extrude(length: 68 mm, outline: plate)
+    join even_plates on log.end { lift = even_plate_lifts, at = -hand * (layout.plenum_out - layout.face - 7 mm), across = even_up - layout.plenum_up, count = 1 }
+    even_pipes = sweep(path: even_path, d: 38 mm, bend: 28 mm)
+    join even_pipes on log.end { lift = even_pipe_lifts, at = -hand * out, across = even_up - layout.plenum_up, yaw = hand * 90 deg, count = 1 }
+    even_ways = cut(sweep(path: even_path, d: 33 mm, bend: 28 mm))
+    join even_ways on log.end { lift = even_pipe_lifts, at = -hand * out, across = even_up - layout.plenum_up, yaw = hand * 90 deg, count = 1 }
+    even_slots = cut(extrude(length: 61 mm, outline: slot))
+    join even_slots on log.end { lift = even_slot_lifts, at = -hand * (layout.plenum_out - layout.face - 5 mm), across = even_up - layout.plenum_up, count = 1 }
+}
+
+/// Swept aluminium charge air pipe routing boost pressure over one bank into its plenum.
+pub part ChargePipe(layout: EngineLayout, hand: Ratio, way: Ratio) {
+    name = "Charge pipe"
+    about = "from one compressor up over the bank and into one end of the plenum"
+    material = layout.materials.head
+    invariant tube_wall(56 mm, 50 mm) >= 1 mm, "charge pipe wall thinner than 1 mm"
+    let rise = layout.charge_up - layout.turbo_up - 75 mm
+    let over = layout.log_out + layout.plenum_out
+    let drop = layout.plenum_up - layout.turbo_up - 75 mm
+    let line = [
+        [0 mm, 0 mm, 0 mm]
+        [0 mm, 0 mm, rise]
+        [hand * over, 0 mm, rise]
+        [hand * over, 0 mm, drop]
+        [hand * over, way * 59 mm, drop]
+    ]
+    let base = 8 mm
+    flange = cylinder(d: 62 mm, length: base)
+    pipe = sweep(path: line, d: 56 mm, bend: 42 mm)
+    join pipe on flange.end { lift = -base, count = 1 }
+    way_through = cut(sweep(path: line, d: 50 mm, bend: 42 mm))
+    join way_through on flange.end { lift = -base, count = 1 }
+}
+
+/// Flanged steel exhaust downpipe exiting one turbocharger turbine.
+pub part DownPipe(mat: Text = "Steel") {
+    name = "Exhaust down pipe"
+    material = mat
+    invariant tube_wall(78 mm, 62 mm) >= 1 mm, "downpipe collar wall thinner than 1 mm"
+    invariant tube_wall(68 mm, 62 mm) >= 1 mm, "downpipe wall thinner than 1 mm"
+    collar = tube(d: 78 mm, bore: 62 mm, length: 6 mm)
+    pipe = sweep(path: [[0, 0, 0], [0, 0, 70], [-150, 0, 70]] mm, d: 68 mm, bore: 62 mm, bend: 60 mm)
+    join pipe on collar.end { lift = -1 mm, count = 1 }
+}

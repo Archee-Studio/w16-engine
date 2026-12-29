@@ -12,16 +12,17 @@ On a Mac (or [Windows and Linux](https://github.com/Archee-Studio/arc/blob/main/
 brew install archee-studio/tap/arc
 git clone https://github.com/Archee-Studio/w16-engine
 cd w16-engine
-arc verify design/w16.arcl
+arc check .
+arc test .
 ```
 
-That should pass. Now open `design/plan.arcl` and make the rods 4 mm longer:
+That should pass. Now open `golden.arcl` and make the rods 4 mm longer:
 
 ```diff
-- in rod_l = 148 mm
-+ in rod_l = 152 mm
+- let rod_l = 148 mm given "one simulator page, not confirmed by a maker, docs/numbers.md"
++ let rod_l = 152 mm given "one simulator page, not confirmed by a maker, docs/numbers.md"
 ```
 
-Run it again and you'll get 16 collisions, one in every piston. Arc tells you which parts hit and where.
+Run `arc test .` or `arc build --emit glb golden.arcl` again and the oil-ring-to-wrist-pin invariant trips in all 16 pistons (+1.09 mm margin at 148 mm, -2.92 mm interference at 152 mm).
 
 We think machines should work like this. You change a line, you see what broke, and nobody has wasted any metal yet.

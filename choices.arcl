@@ -1,0 +1,134 @@
+arcl 0.1.0
+
+use common.{PositiveLen}
+
+/// Target swept displacement, compression ratio band, and seat rules for an engine variant.
+pub part EngineDuty(
+    capacity_min: Volume,
+    capacity_max: Volume,
+    compression_min: Ratio,
+    compression_max: Ratio,
+    min_bore_wall: PositiveLen = 4 mm,
+    min_valve_seat: PositiveLen = 3 mm,
+    min_wall: PositiveLen = 1 mm
+) {
+    about = "Required displacement, compression window, and geometric safety floors"
+    invariant capacity_max > capacity_min && capacity_min > 0 mm^3, "duty capacity window must be positive and ordered"
+    invariant compression_max > compression_min && compression_min > 1, "duty compression window must exceed 1"
+}
+
+/// Cylinder, bore, bank angle, connecting rod, and piston ring geometry choices.
+pub part CylinderChoices(
+    bore: PositiveLen,
+    stroke: PositiveLen,
+    lean: Angle,
+    left_bank: Angle,
+    right_bank: Angle,
+    rod_l: PositiveLen,
+    pitch: PositiveLen,
+    offset: Length,
+    apart: PositiveLen,
+    skirt: PositiveLen,
+    piston_gap: PositiveLen,
+    land_gap: PositiveLen,
+    squish: PositiveLen,
+    deck: PositiveLen,
+    pockets: Volume,
+    wrist_pin_d: PositiveLen = 21.98 mm,
+    wrist_pin_bore: PositiveLen = 13 mm
+) {
+    about = "Core reciprocating geometry; lengthen rod_l from 148 mm to 152 mm to reproduce the 16-piston clash"
+    invariant bore > piston_gap && land_gap > piston_gap, "piston clearances must be strictly ordered"
+    invariant rod_l > stroke / 2 + offset, "connecting rod must clear the crank throw and bore offset"
+    invariant left_bank < right_bank, "left bank angle must precede right bank angle"
+}
+
+/// Crankshaft journal, counterweight web, fillet, and connecting rod width choices.
+pub part CrankChoices(
+    main_d: PositiveLen,
+    pin_d: PositiveLen,
+    main_w: PositiveLen,
+    web: PositiveLen,
+    crank_fillet: PositiveLen,
+    rod_w: PositiveLen,
+    firing_order: List<Angle>
+) {
+    about = "Crankshaft journals, webs, rod width, and 16-cylinder firing sequence"
+    invariant main_d > 0 mm && pin_d > 0 mm, "journal diameters must be positive"
+    invariant rod_w * 2 < main_w + 100 mm, "rod width must stay finite"
+}
+
+/// Valve head diameters, cam lobe profile, lift, and phasing choices.
+pub part ValvetrainChoices(
+    intake_d: PositiveLen,
+    exhaust_d: PositiveLen,
+    throat_ratio: Ratio = 0.875,
+    valve_half: PositiveLen = 18 mm,
+    seat: PositiveLen = 236 mm,
+    spread: PositiveLen = 19 mm,
+    cam_out: PositiveLen = 36 mm,
+    cam_up: PositiveLen = 356 mm,
+    base_r: PositiveLen = 16 mm,
+    nose_r: PositiveLen = 7 mm,
+    lift_top: PositiveLen = 9 mm,
+    cam_half: Angle = 75 deg,
+    peak_in: Angle = 470 deg,
+    peak_out: Angle = 250 deg
+) {
+    about = "Four-valve-per-cylinder head geometry, cam lobe radii, and timing peaks"
+    invariant throat_ratio > 0 && throat_ratio < 1, "throat ratio must leave a valve seat ring"
+    invariant base_r > nose_r && lift_top > 0 mm, "cam nose must rise smoothly above base circle"
+    invariant cam_up > seat, "camshaft must sit above the valve seats"
+}
+
+/// Cylinder head width, spark plug angle, port slope, and manifold routing clearances.
+pub part PackagingChoices(
+    plug_lean: Angle = 20 deg,
+    face: PositiveLen = 97 mm,
+    port_rise: Angle = 12 deg,
+    log_up: PositiveLen = 225 mm,
+    plenum_out: PositiveLen = 150 mm,
+    plenum_up: PositiveLen = 340 mm,
+    charge_up: PositiveLen = 430 mm
+) {
+    about = "External head envelope, spark plug angle, and intake/exhaust packaging coordinates"
+    invariant charge_up > plenum_up, "charge pipe must clear the cam wheels and drop into the plenum"
+}
+
+/// Quad-turbocharger mounting offset coordinates relative to each bank.
+pub part TurboChoices(
+    turbo_out: PositiveLen = 205 mm,
+    turbo_up: PositiveLen = 105 mm,
+    scroll_offset: PositiveLen = 63.5 mm
+) {
+    about = "Turbocharger lateral and vertical mounting offsets"
+}
+
+/// Material designations for major engine assemblies.
+pub part MaterialChoices(
+    block: Text = "Aluminium",
+    head: Text = "Aluminium",
+    piston: Text = "Aluminium",
+    crank: Text = "42CrMo4",
+    rod: Text = "42CrMo4",
+    cap: Text = "Cast Iron",
+    steel: Text = "Steel",
+    guide: Text = "Bronze",
+    retainer: Text = "Titanium",
+    turbine: Text = "Nickel alloy 718"
+) {
+    about = "Material callouts used across bottom end, valvetrain, and turbos"
+    invariant block != "" && crank != "" && piston != "", "material names must not be empty"
+}
+
+/// Complete designer choice bundle passed into EngineLayout and W16Engine.
+pub part EngineChoices(
+    cylinder: CylinderChoices,
+    crank: CrankChoices,
+    valvetrain: ValvetrainChoices = ValvetrainChoices(),
+    packaging: PackagingChoices = PackagingChoices(),
+    turbo: TurboChoices = TurboChoices(),
+    materials: MaterialChoices = MaterialChoices()
+) {
+    about = "Grouped engineering choices defining a quad-turbo W16 engine"
+}

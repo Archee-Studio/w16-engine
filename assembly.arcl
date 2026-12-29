@@ -1,0 +1,146 @@
+arcl 0.1.0
+
+use bottom.block.{CylinderBlock, MainCap}
+use bottom.crank.{Crankshaft}
+use bottom.rod.{BearingShell}
+use bottom.wheel.{CrankDamper, DamperBolt, Flywheel}
+use calc.layout.{EngineLayout}
+use choices.{EngineChoices, EngineDuty}
+use common.{tube_wall}
+use induction.pipes.{ChargePipe, DownPipe, ExhaustManifold, IntakeManifold}
+use induction.turbo.{Turbocharger}
+use std.mcad.shape.{tube}
+use top.cam.{CrankWheel}
+use top.bank.{BankAssembly}
+
+/// Front aluminium seal carrier serving as the global assembly datum.
+pub part SealPlate(mat: Text = "Aluminium") {
+    name = "Front seal carrier"
+    material = mat
+    invariant tube_wall(110 mm, 63 mm) >= 1 mm, "front seal carrier wall thinner than 1 mm"
+    body = tube(d: 110 mm, bore: 63 mm, length: 9 mm)
+}
+
+/// Complete quad-turbo W16 engine parameterized by EngineDuty, EngineChoices, crank turn, and turbo spin.
+pub part W16Engine(duty: EngineDuty, choices: EngineChoices, turn: Angle = 0 deg, spin: Angle = 0 deg) {
+    name = "W16 engine, 8 litres, four turbos"
+    about = "All moving crankshaft, piston, connecting rod, valve, and camshaft parts follow turn"
+    layout = EngineLayout(duty: duty, choices: choices)
+    let cap_lifts = for k in 0..8 {
+        (1 + k) * layout.pitch - 8.5 mm
+    }
+    let shell_lifts = for k in 0..8 {
+        (1 + k) * layout.pitch - 7.5 mm
+    }
+
+    front = SealPlate(mat: layout.materials.block)
+    crank = Crankshaft(layout: layout)
+    join crank.nose on front.body.start { lift = -80 mm, angle = turn, count = 1 }
+
+    block_asm = CylinderBlock(layout: layout)
+    join block_asm.core on front.body.start { lift = 0 mm, count = 1 }
+
+    cap_first = MainCap(wide: 8.5 mm, mat: layout.materials.cap)
+    join cap_first on front.body.start { lift = 0 mm, count = 1 }
+    caps = MainCap(wide: 17 mm, mat: layout.materials.cap)
+    join caps on front.body.start { lift = cap_lifts, count = 1 }
+
+    upper_first = BearingShell(inner: 62.06 mm, outer: 65.96 mm, wide: 7.5 mm, mat: layout.materials.steel)
+    join upper_first on front.body.start { lift = 0 mm, angle = 0 deg, count = 1 }
+    lower_first = BearingShell(inner: 62.06 mm, outer: 65.96 mm, wide: 7.5 mm, mat: layout.materials.steel)
+    join lower_first on front.body.start { lift = 0 mm, angle = 180 deg, count = 1 }
+    uppers = BearingShell(inner: 62.06 mm, outer: 65.96 mm, wide: 15 mm, mat: layout.materials.steel)
+    join uppers on front.body.start { lift = shell_lifts, angle = 0 deg, count = 1 }
+    lowers = BearingShell(inner: 62.06 mm, outer: 65.96 mm, wide: 15 mm, mat: layout.materials.steel)
+    join lowers on front.body.start { lift = shell_lifts, angle = 180 deg, count = 1 }
+
+    flywheel = Flywheel(mat: layout.materials.steel)
+    join flywheel on front.body.start { lift = 8 * layout.pitch + 25.5 mm, angle = turn, count = 1 }
+    damper = CrankDamper(mat: layout.materials.steel)
+    join damper on front.body.start { lift = -78 mm, angle = turn, count = 1 }
+    damper_bolt = DamperBolt(mat: layout.materials.steel)
+    join damper_bolt.washer on front.body.start { lift = -85.05 mm, angle = turn, count = 1 }
+
+    drive_left = CrankWheel(mat: layout.materials.steel)
+    join drive_left on front.body.start { lift = -38 mm, angle = turn, count = 1 }
+    drive_right = CrankWheel(mat: layout.materials.steel)
+    join drive_right on front.body.start { lift = -54 mm, angle = turn, count = 1 }
+
+    bank_left = BankAssembly(
+        layout: layout,
+        turn: turn,
+        bank: layout.left_bank,
+        head_lift: -23.5 mm,
+        side: -1,
+        intake_side: 1,
+        cam_in: 1,
+        cam_out: -1,
+        cam_shift: -9 mm,
+        cap_shift: -16 mm,
+        screw_shift: -9 mm,
+        wheel_lift: -38 mm,
+        belt_lift: -37.5 mm,
+        fires: layout.left_fires
+    )
+    join bank_left.head on front.body.start { around = layout.left_bank, lift = -23.5 mm, count = 1 }
+
+    bank_right = BankAssembly(
+        layout: layout,
+        turn: turn,
+        bank: layout.right_bank,
+        head_lift: -5.5 mm,
+        side: 1,
+        intake_side: -1,
+        cam_in: -1,
+        cam_out: 1,
+        cam_shift: 9 mm,
+        cap_shift: 2 mm,
+        screw_shift: 9 mm,
+        wheel_lift: -54 mm,
+        belt_lift: -53.5 mm,
+        fires: layout.right_fires
+    )
+    join bank_right.head on front.body.start { around = layout.right_bank, lift = -5.5 mm, count = 1 }
+
+    exhaust_fl = ExhaustManifold(layout: layout, hand: 1, odd_up: layout.port_far, even_up: layout.port_near, exit: -3 * layout.pitch + 14 mm)
+    join exhaust_fl.log on front.body.start { around = layout.left_bank, across = layout.log_up, at = layout.log_out, lift = 5 mm, count = 1 }
+    turbo_fl = Turbocharger(layout: layout, hand: -1, spin: spin)
+    join turbo_fl.core.body on front.body.start { around = layout.left_bank, across = layout.turbo_up, at = layout.turbo_out, lift = 50 mm, yaw = 180 deg, count = 1 }
+    down_fl = DownPipe(mat: layout.materials.steel)
+    join down_fl.collar on front.body.start { around = layout.left_bank, across = layout.turbo_up, at = layout.turbo_out, lift = 98 mm, count = 1 }
+    charge_fl = ChargePipe(layout: layout, hand: 1, way: 1)
+    join charge_fl.flange on front.body.start { around = layout.left_bank, across = layout.turbo_up + 75 mm, at = layout.log_out, lift = -54 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+    exhaust_rl = ExhaustManifold(layout: layout, hand: 1, odd_up: layout.port_far, even_up: layout.port_near, exit: -1 * layout.pitch + 14 mm)
+    join exhaust_rl.log on front.body.start { around = layout.left_bank, across = layout.log_up, at = layout.log_out, lift = 4 * layout.pitch + 5 mm, count = 1 }
+    turbo_rl = Turbocharger(layout: layout, hand: 1, spin: spin)
+    join turbo_rl.core.body on front.body.start { around = layout.left_bank, across = layout.turbo_up, at = layout.turbo_out, lift = 8 * layout.pitch - 68 mm, count = 1 }
+    down_rl = DownPipe(mat: layout.materials.steel)
+    join down_rl.collar on front.body.start { around = layout.left_bank, across = layout.turbo_up, at = layout.turbo_out, lift = 8 * layout.pitch - 116 mm, yaw = 180 deg, count = 1 }
+    charge_rl = ChargePipe(layout: layout, hand: 1, way: -1)
+    join charge_rl.flange on front.body.start { around = layout.left_bank, across = layout.turbo_up + 75 mm, at = layout.log_out, lift = 8 * layout.pitch + 36 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+    intake_left = IntakeManifold(layout: layout, hand: -1, odd_up: layout.port_near, even_up: layout.port_far)
+    join intake_left.log on front.body.start { around = layout.left_bank, across = layout.plenum_up, at = -layout.plenum_out, lift = 5 mm, count = 1 }
+
+    exhaust_fr = ExhaustManifold(layout: layout, hand: -1, odd_up: layout.port_near, even_up: layout.port_far, exit: -3 * layout.pitch + 14 mm)
+    join exhaust_fr.log on front.body.start { around = layout.right_bank, across = layout.log_up, at = -layout.log_out, lift = 23 mm, count = 1 }
+    turbo_fr = Turbocharger(layout: layout, hand: 1, spin: spin)
+    join turbo_fr.core.body on front.body.start { around = layout.right_bank, across = layout.turbo_up, at = -layout.turbo_out, lift = 68 mm, yaw = 180 deg, count = 1 }
+    down_fr = DownPipe(mat: layout.materials.steel)
+    join down_fr.collar on front.body.start { around = layout.right_bank, across = layout.turbo_up, at = -layout.turbo_out, lift = 116 mm, count = 1 }
+    charge_fr = ChargePipe(layout: layout, hand: -1, way: 1)
+    join charge_fr.flange on front.body.start { around = layout.right_bank, across = layout.turbo_up + 75 mm, at = -layout.log_out, lift = -36 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+    exhaust_rr = ExhaustManifold(layout: layout, hand: -1, odd_up: layout.port_near, even_up: layout.port_far, exit: -1 * layout.pitch + 14 mm)
+    join exhaust_rr.log on front.body.start { around = layout.right_bank, across = layout.log_up, at = -layout.log_out, lift = 4 * layout.pitch + 23 mm, count = 1 }
+    turbo_rr = Turbocharger(layout: layout, hand: -1, spin: spin)
+    join turbo_rr.core.body on front.body.start { around = layout.right_bank, across = layout.turbo_up, at = -layout.turbo_out, lift = 8 * layout.pitch - 50 mm, count = 1 }
+    down_rr = DownPipe(mat: layout.materials.steel)
+    join down_rr.collar on front.body.start { around = layout.right_bank, across = layout.turbo_up, at = -layout.turbo_out, lift = 8 * layout.pitch - 98 mm, yaw = 180 deg, count = 1 }
+    charge_rr = ChargePipe(layout: layout, hand: -1, way: -1)
+    join charge_rr.flange on front.body.start { around = layout.right_bank, across = layout.turbo_up + 75 mm, at = -layout.log_out, lift = 8 * layout.pitch + 54 mm, yaw = 90 deg, tilt = -90 deg, count = 1 }
+
+    intake_right = IntakeManifold(layout: layout, hand: 1, odd_up: layout.port_far, even_up: layout.port_near)
+    join intake_right.log on front.body.start { around = layout.right_bank, across = layout.plenum_up, at = layout.plenum_out, lift = 23 mm, count = 1 }
+}

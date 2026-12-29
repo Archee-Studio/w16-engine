@@ -1,0 +1,232 @@
+arcl 0.1.0
+
+use bottom.piston.{Piston}
+use bottom.rod.{ConnectingRod}
+use calc.layout.{EngineLayout}
+use calc.pose.{CylinderUnitPlan}
+use top.cam.{CamBelt, CamWheel, Camshaft}
+use top.head.{CamCap, CamCarrier, CapScrew, CylinderHead}
+use top.plug.{IgnitionCoil, SparkPlug}
+use top.valve.{SpringPack, Valve}
+
+/// Complete eight-cylinder W16 bank with head, carrier, camshafts, drive belt, and eight cylinders.
+pub part BankAssembly(
+    layout: EngineLayout,
+    turn: Angle,
+    bank: Angle,
+    head_lift: Length,
+    side: Ratio,
+    intake_side: Ratio,
+    cam_in: Ratio,
+    cam_out: Ratio,
+    cam_shift: Length,
+    cap_shift: Length,
+    screw_shift: Length,
+    wheel_lift: Length,
+    belt_lift: Length,
+    fires: List<Angle>
+) {
+    about = "One staggered eight-cylinder bank anchored to its cylinder head datum"
+    let cap_lifts = for k in 0..9 { k * layout.pitch + cap_shift - head_lift }
+    let screw_lifts = for k in 0..9 { k * layout.pitch + screw_shift - head_lift }
+    let pins = layout.pin_angles
+    let dz = -head_lift
+    let vh = layout.valve_half
+    let rw = layout.rod_w / 2
+    let p_up = layout.seat - 2 mm * cos(layout.plug_lean)
+    let c_up = layout.seat + 35 mm * cos(layout.plug_lean)
+    let in_d = layout.intake_d
+    let ex_d = layout.exhaust_d
+    let st = layout.materials.steel
+    let rt = layout.materials.retainer
+    let gd = layout.materials.guide
+
+    head = CylinderHead(layout: layout, intake: intake_side)
+    carrier = CamCarrier(layout: layout)
+    join carrier on head.core.end { lift = 0 mm, count = 1 }
+
+    in_cam = Camshaft(layout: layout, cam: cam_in, peak: layout.peak_in, shift: cam_shift, fires: fires)
+    join in_cam.nose on head.core.end { across = layout.cam_up, at = -cam_in * layout.cam_out, lift = -60 mm + dz, angle = turn / 2, count = 1 }
+    in_wheel = CamWheel(mat: st)
+    join in_wheel on head.core.end { across = layout.cam_up, at = -cam_in * layout.cam_out, lift = wheel_lift + dz, angle = turn / 2, count = 1 }
+    in_caps = CamCap(mat: layout.materials.head)
+    join in_caps on head.core.end { across = layout.cam_up, at = -cam_in * layout.cam_out, lift = cap_lifts, count = 1 }
+    in_sa = CapScrew(mat: st)
+    join in_sa on head.core.end { across = layout.cam_up + 14 mm, at = -cam_in * layout.cam_out - 19.5 mm, lift = screw_lifts, yaw = 90 deg, tilt = 90 deg, count = 1 }
+    in_sb = CapScrew(mat: st)
+    join in_sb on head.core.end { across = layout.cam_up + 14 mm, at = -cam_in * layout.cam_out + 19.5 mm, lift = screw_lifts, yaw = 90 deg, tilt = 90 deg, count = 1 }
+
+    ex_cam = Camshaft(layout: layout, cam: cam_out, peak: layout.peak_out, shift: cam_shift, fires: fires)
+    join ex_cam.nose on head.core.end { across = layout.cam_up, at = -cam_out * layout.cam_out, lift = -60 mm + dz, angle = turn / 2, count = 1 }
+    ex_wheel = CamWheel(mat: st)
+    join ex_wheel on head.core.end { across = layout.cam_up, at = -cam_out * layout.cam_out, lift = wheel_lift + dz, angle = turn / 2, count = 1 }
+    ex_caps = CamCap(mat: layout.materials.head)
+    join ex_caps on head.core.end { across = layout.cam_up, at = -cam_out * layout.cam_out, lift = cap_lifts, count = 1 }
+    ex_sa = CapScrew(mat: st)
+    join ex_sa on head.core.end { across = layout.cam_up + 14 mm, at = -cam_out * layout.cam_out - 19.5 mm, lift = screw_lifts, yaw = 90 deg, tilt = 90 deg, count = 1 }
+    ex_sb = CapScrew(mat: st)
+    join ex_sb on head.core.end { across = layout.cam_up + 14 mm, at = -cam_out * layout.cam_out + 19.5 mm, lift = screw_lifts, yaw = 90 deg, tilt = 90 deg, count = 1 }
+
+    belt = CamBelt(layout: layout)
+    join belt on head.core.end { lift = belt_lift + dz, count = 1 }
+
+    u1 = CylinderUnitPlan(layout: layout, turn: turn, pin: 1, fires: fires[0], pin_at: pins[0], bank: bank, row: 1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x1 = u1.pose.x + dz
+    let v1 = [x1 - vh, x1 + vh]
+    p1 = Piston(layout: layout, row: 1)
+    join p1 on head.core.end { across = u1.pose.up, at = u1.pose.out, lift = x1, yaw = 90 deg, tilt = u1.pose.tilt, count = 1 }
+    r1 = ConnectingRod(layout: layout)
+    join r1 on head.core.end { across = u1.pose.wrist_up, at = u1.pose.wrist_out, lift = x1 - rw, angle = u1.pose.rod, count = 1 }
+    pl1 = SparkPlug(mat: st)
+    join pl1.thread on head.core.end { across = p_up, at = u1.plug_at, lift = x1, yaw = 90 deg, tilt = u1.plug_tilt, count = 1 }
+    co1 = IgnitionCoil()
+    join co1 on head.core.end { across = c_up, at = u1.coil_at, lift = x1, yaw = 90 deg, tilt = u1.plug_tilt, count = 1 }
+    vi1 = Valve(d: in_d, long: u1.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi1 on head.core.end { across = u1.in_pose.up, at = u1.in_pose.out, lift = v1, yaw = 90 deg, tilt = u1.in_pose.tilt, count = 1 }
+    si1 = SpringPack(tall: 41.4 mm - u1.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si1.guide on head.core.end { across = u1.in_pose.guide_up, at = u1.in_pose.guide_out, lift = v1, yaw = 90 deg, tilt = u1.in_pose.tilt, count = 1 }
+    vo1 = Valve(d: ex_d, long: u1.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo1 on head.core.end { across = u1.out_pose.up, at = u1.out_pose.out, lift = v1, yaw = 90 deg, tilt = u1.out_pose.tilt, count = 1 }
+    so1 = SpringPack(tall: 41.4 mm - u1.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so1.guide on head.core.end { across = u1.out_pose.guide_up, at = u1.out_pose.guide_out, lift = v1, yaw = 90 deg, tilt = u1.out_pose.tilt, count = 1 }
+
+    u2 = CylinderUnitPlan(layout: layout, turn: turn, pin: 2, fires: fires[1], pin_at: pins[1], bank: bank, row: -1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x2 = u2.pose.x + dz
+    let v2 = [x2 - vh, x2 + vh]
+    p2 = Piston(layout: layout, row: -1)
+    join p2 on head.core.end { across = u2.pose.up, at = u2.pose.out, lift = x2, yaw = 90 deg, tilt = u2.pose.tilt, count = 1 }
+    r2 = ConnectingRod(layout: layout)
+    join r2 on head.core.end { across = u2.pose.wrist_up, at = u2.pose.wrist_out, lift = x2 - rw, angle = u2.pose.rod, count = 1 }
+    pl2 = SparkPlug(mat: st)
+    join pl2.thread on head.core.end { across = p_up, at = u2.plug_at, lift = x2, yaw = 90 deg, tilt = u2.plug_tilt, count = 1 }
+    co2 = IgnitionCoil()
+    join co2 on head.core.end { across = c_up, at = u2.coil_at, lift = x2, yaw = 90 deg, tilt = u2.plug_tilt, count = 1 }
+    vi2 = Valve(d: in_d, long: u2.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi2 on head.core.end { across = u2.in_pose.up, at = u2.in_pose.out, lift = v2, yaw = 90 deg, tilt = u2.in_pose.tilt, count = 1 }
+    si2 = SpringPack(tall: 41.4 mm - u2.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si2.guide on head.core.end { across = u2.in_pose.guide_up, at = u2.in_pose.guide_out, lift = v2, yaw = 90 deg, tilt = u2.in_pose.tilt, count = 1 }
+    vo2 = Valve(d: ex_d, long: u2.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo2 on head.core.end { across = u2.out_pose.up, at = u2.out_pose.out, lift = v2, yaw = 90 deg, tilt = u2.out_pose.tilt, count = 1 }
+    so2 = SpringPack(tall: 41.4 mm - u2.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so2.guide on head.core.end { across = u2.out_pose.guide_up, at = u2.out_pose.guide_out, lift = v2, yaw = 90 deg, tilt = u2.out_pose.tilt, count = 1 }
+
+    u3 = CylinderUnitPlan(layout: layout, turn: turn, pin: 3, fires: fires[2], pin_at: pins[2], bank: bank, row: 1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x3 = u3.pose.x + dz
+    let v3 = [x3 - vh, x3 + vh]
+    p3 = Piston(layout: layout, row: 1)
+    join p3 on head.core.end { across = u3.pose.up, at = u3.pose.out, lift = x3, yaw = 90 deg, tilt = u3.pose.tilt, count = 1 }
+    r3 = ConnectingRod(layout: layout)
+    join r3 on head.core.end { across = u3.pose.wrist_up, at = u3.pose.wrist_out, lift = x3 - rw, angle = u3.pose.rod, count = 1 }
+    pl3 = SparkPlug(mat: st)
+    join pl3.thread on head.core.end { across = p_up, at = u3.plug_at, lift = x3, yaw = 90 deg, tilt = u3.plug_tilt, count = 1 }
+    co3 = IgnitionCoil()
+    join co3 on head.core.end { across = c_up, at = u3.coil_at, lift = x3, yaw = 90 deg, tilt = u3.plug_tilt, count = 1 }
+    vi3 = Valve(d: in_d, long: u3.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi3 on head.core.end { across = u3.in_pose.up, at = u3.in_pose.out, lift = v3, yaw = 90 deg, tilt = u3.in_pose.tilt, count = 1 }
+    si3 = SpringPack(tall: 41.4 mm - u3.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si3.guide on head.core.end { across = u3.in_pose.guide_up, at = u3.in_pose.guide_out, lift = v3, yaw = 90 deg, tilt = u3.in_pose.tilt, count = 1 }
+    vo3 = Valve(d: ex_d, long: u3.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo3 on head.core.end { across = u3.out_pose.up, at = u3.out_pose.out, lift = v3, yaw = 90 deg, tilt = u3.out_pose.tilt, count = 1 }
+    so3 = SpringPack(tall: 41.4 mm - u3.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so3.guide on head.core.end { across = u3.out_pose.guide_up, at = u3.out_pose.guide_out, lift = v3, yaw = 90 deg, tilt = u3.out_pose.tilt, count = 1 }
+
+    u4 = CylinderUnitPlan(layout: layout, turn: turn, pin: 4, fires: fires[3], pin_at: pins[3], bank: bank, row: -1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x4 = u4.pose.x + dz
+    let v4 = [x4 - vh, x4 + vh]
+    p4 = Piston(layout: layout, row: -1)
+    join p4 on head.core.end { across = u4.pose.up, at = u4.pose.out, lift = x4, yaw = 90 deg, tilt = u4.pose.tilt, count = 1 }
+    r4 = ConnectingRod(layout: layout)
+    join r4 on head.core.end { across = u4.pose.wrist_up, at = u4.pose.wrist_out, lift = x4 - rw, angle = u4.pose.rod, count = 1 }
+    pl4 = SparkPlug(mat: st)
+    join pl4.thread on head.core.end { across = p_up, at = u4.plug_at, lift = x4, yaw = 90 deg, tilt = u4.plug_tilt, count = 1 }
+    co4 = IgnitionCoil()
+    join co4 on head.core.end { across = c_up, at = u4.coil_at, lift = x4, yaw = 90 deg, tilt = u4.plug_tilt, count = 1 }
+    vi4 = Valve(d: in_d, long: u4.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi4 on head.core.end { across = u4.in_pose.up, at = u4.in_pose.out, lift = v4, yaw = 90 deg, tilt = u4.in_pose.tilt, count = 1 }
+    si4 = SpringPack(tall: 41.4 mm - u4.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si4.guide on head.core.end { across = u4.in_pose.guide_up, at = u4.in_pose.guide_out, lift = v4, yaw = 90 deg, tilt = u4.in_pose.tilt, count = 1 }
+    vo4 = Valve(d: ex_d, long: u4.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo4 on head.core.end { across = u4.out_pose.up, at = u4.out_pose.out, lift = v4, yaw = 90 deg, tilt = u4.out_pose.tilt, count = 1 }
+    so4 = SpringPack(tall: 41.4 mm - u4.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so4.guide on head.core.end { across = u4.out_pose.guide_up, at = u4.out_pose.guide_out, lift = v4, yaw = 90 deg, tilt = u4.out_pose.tilt, count = 1 }
+
+    u5 = CylinderUnitPlan(layout: layout, turn: turn, pin: 5, fires: fires[4], pin_at: pins[4], bank: bank, row: 1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x5 = u5.pose.x + dz
+    let v5 = [x5 - vh, x5 + vh]
+    p5 = Piston(layout: layout, row: 1)
+    join p5 on head.core.end { across = u5.pose.up, at = u5.pose.out, lift = x5, yaw = 90 deg, tilt = u5.pose.tilt, count = 1 }
+    r5 = ConnectingRod(layout: layout)
+    join r5 on head.core.end { across = u5.pose.wrist_up, at = u5.pose.wrist_out, lift = x5 - rw, angle = u5.pose.rod, count = 1 }
+    pl5 = SparkPlug(mat: st)
+    join pl5.thread on head.core.end { across = p_up, at = u5.plug_at, lift = x5, yaw = 90 deg, tilt = u5.plug_tilt, count = 1 }
+    co5 = IgnitionCoil()
+    join co5 on head.core.end { across = c_up, at = u5.coil_at, lift = x5, yaw = 90 deg, tilt = u5.plug_tilt, count = 1 }
+    vi5 = Valve(d: in_d, long: u5.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi5 on head.core.end { across = u5.in_pose.up, at = u5.in_pose.out, lift = v5, yaw = 90 deg, tilt = u5.in_pose.tilt, count = 1 }
+    si5 = SpringPack(tall: 41.4 mm - u5.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si5.guide on head.core.end { across = u5.in_pose.guide_up, at = u5.in_pose.guide_out, lift = v5, yaw = 90 deg, tilt = u5.in_pose.tilt, count = 1 }
+    vo5 = Valve(d: ex_d, long: u5.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo5 on head.core.end { across = u5.out_pose.up, at = u5.out_pose.out, lift = v5, yaw = 90 deg, tilt = u5.out_pose.tilt, count = 1 }
+    so5 = SpringPack(tall: 41.4 mm - u5.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so5.guide on head.core.end { across = u5.out_pose.guide_up, at = u5.out_pose.guide_out, lift = v5, yaw = 90 deg, tilt = u5.out_pose.tilt, count = 1 }
+
+    u6 = CylinderUnitPlan(layout: layout, turn: turn, pin: 6, fires: fires[5], pin_at: pins[5], bank: bank, row: -1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x6 = u6.pose.x + dz
+    let v6 = [x6 - vh, x6 + vh]
+    p6 = Piston(layout: layout, row: -1)
+    join p6 on head.core.end { across = u6.pose.up, at = u6.pose.out, lift = x6, yaw = 90 deg, tilt = u6.pose.tilt, count = 1 }
+    r6 = ConnectingRod(layout: layout)
+    join r6 on head.core.end { across = u6.pose.wrist_up, at = u6.pose.wrist_out, lift = x6 - rw, angle = u6.pose.rod, count = 1 }
+    pl6 = SparkPlug(mat: st)
+    join pl6.thread on head.core.end { across = p_up, at = u6.plug_at, lift = x6, yaw = 90 deg, tilt = u6.plug_tilt, count = 1 }
+    co6 = IgnitionCoil()
+    join co6 on head.core.end { across = c_up, at = u6.coil_at, lift = x6, yaw = 90 deg, tilt = u6.plug_tilt, count = 1 }
+    vi6 = Valve(d: in_d, long: u6.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi6 on head.core.end { across = u6.in_pose.up, at = u6.in_pose.out, lift = v6, yaw = 90 deg, tilt = u6.in_pose.tilt, count = 1 }
+    si6 = SpringPack(tall: 41.4 mm - u6.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si6.guide on head.core.end { across = u6.in_pose.guide_up, at = u6.in_pose.guide_out, lift = v6, yaw = 90 deg, tilt = u6.in_pose.tilt, count = 1 }
+    vo6 = Valve(d: ex_d, long: u6.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo6 on head.core.end { across = u6.out_pose.up, at = u6.out_pose.out, lift = v6, yaw = 90 deg, tilt = u6.out_pose.tilt, count = 1 }
+    so6 = SpringPack(tall: 41.4 mm - u6.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so6.guide on head.core.end { across = u6.out_pose.guide_up, at = u6.out_pose.guide_out, lift = v6, yaw = 90 deg, tilt = u6.out_pose.tilt, count = 1 }
+
+    u7 = CylinderUnitPlan(layout: layout, turn: turn, pin: 7, fires: fires[6], pin_at: pins[6], bank: bank, row: 1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x7 = u7.pose.x + dz
+    let v7 = [x7 - vh, x7 + vh]
+    p7 = Piston(layout: layout, row: 1)
+    join p7 on head.core.end { across = u7.pose.up, at = u7.pose.out, lift = x7, yaw = 90 deg, tilt = u7.pose.tilt, count = 1 }
+    r7 = ConnectingRod(layout: layout)
+    join r7 on head.core.end { across = u7.pose.wrist_up, at = u7.pose.wrist_out, lift = x7 - rw, angle = u7.pose.rod, count = 1 }
+    pl7 = SparkPlug(mat: st)
+    join pl7.thread on head.core.end { across = p_up, at = u7.plug_at, lift = x7, yaw = 90 deg, tilt = u7.plug_tilt, count = 1 }
+    co7 = IgnitionCoil()
+    join co7 on head.core.end { across = c_up, at = u7.coil_at, lift = x7, yaw = 90 deg, tilt = u7.plug_tilt, count = 1 }
+    vi7 = Valve(d: in_d, long: u7.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi7 on head.core.end { across = u7.in_pose.up, at = u7.in_pose.out, lift = v7, yaw = 90 deg, tilt = u7.in_pose.tilt, count = 1 }
+    si7 = SpringPack(tall: 41.4 mm - u7.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si7.guide on head.core.end { across = u7.in_pose.guide_up, at = u7.in_pose.guide_out, lift = v7, yaw = 90 deg, tilt = u7.in_pose.tilt, count = 1 }
+    vo7 = Valve(d: ex_d, long: u7.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo7 on head.core.end { across = u7.out_pose.up, at = u7.out_pose.out, lift = v7, yaw = 90 deg, tilt = u7.out_pose.tilt, count = 1 }
+    so7 = SpringPack(tall: 41.4 mm - u7.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so7.guide on head.core.end { across = u7.out_pose.guide_up, at = u7.out_pose.guide_out, lift = v7, yaw = 90 deg, tilt = u7.out_pose.tilt, count = 1 }
+
+    u8 = CylinderUnitPlan(layout: layout, turn: turn, pin: 8, fires: fires[7], pin_at: pins[7], bank: bank, row: -1, side: side, cam_in: cam_in, cam_out: cam_out)
+    let x8 = u8.pose.x + dz
+    let v8 = [x8 - vh, x8 + vh]
+    p8 = Piston(layout: layout, row: -1)
+    join p8 on head.core.end { across = u8.pose.up, at = u8.pose.out, lift = x8, yaw = 90 deg, tilt = u8.pose.tilt, count = 1 }
+    r8 = ConnectingRod(layout: layout)
+    join r8 on head.core.end { across = u8.pose.wrist_up, at = u8.pose.wrist_out, lift = x8 - rw, angle = u8.pose.rod, count = 1 }
+    pl8 = SparkPlug(mat: st)
+    join pl8.thread on head.core.end { across = p_up, at = u8.plug_at, lift = x8, yaw = 90 deg, tilt = u8.plug_tilt, count = 1 }
+    co8 = IgnitionCoil()
+    join co8 on head.core.end { across = c_up, at = u8.coil_at, lift = x8, yaw = 90 deg, tilt = u8.plug_tilt, count = 1 }
+    vi8 = Valve(d: in_d, long: u8.in_pose.long, steel_mat: st, retainer_mat: rt)
+    join vi8 on head.core.end { across = u8.in_pose.up, at = u8.in_pose.out, lift = v8, yaw = 90 deg, tilt = u8.in_pose.tilt, count = 1 }
+    si8 = SpringPack(tall: 41.4 mm - u8.in_pose.lift, guide_mat: gd, steel_mat: st)
+    join si8.guide on head.core.end { across = u8.in_pose.guide_up, at = u8.in_pose.guide_out, lift = v8, yaw = 90 deg, tilt = u8.in_pose.tilt, count = 1 }
+    vo8 = Valve(d: ex_d, long: u8.out_pose.long, steel_mat: st, retainer_mat: rt)
+    join vo8 on head.core.end { across = u8.out_pose.up, at = u8.out_pose.out, lift = v8, yaw = 90 deg, tilt = u8.out_pose.tilt, count = 1 }
+    so8 = SpringPack(tall: 41.4 mm - u8.out_pose.lift, guide_mat: gd, steel_mat: st)
+    join so8.guide on head.core.end { across = u8.out_pose.guide_up, at = u8.out_pose.guide_out, lift = v8, yaw = 90 deg, tilt = u8.out_pose.tilt, count = 1 }
+}

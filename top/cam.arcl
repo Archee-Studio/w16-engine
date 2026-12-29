@@ -1,0 +1,99 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use calc.pose.{ValvePose}
+use common.{tube_wall}
+use std.mcad.shape.{Arc, cylinder, extrude, tube}
+
+/// Sixteen-lobe overhead camshaft timed to its bank firing sequence.
+pub part Camshaft(
+    layout: EngineLayout,
+    cam: Ratio,
+    peak: Angle,
+    shift: Length,
+    fires: List<Angle>
+) {
+    name = "Camshaft"
+    about = "sixteen lobes, each a round nose with soft ramps on a round base, turned to meet its own cylinder"
+    material = layout.materials.steel
+    let odd = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: 1, cam: cam)
+    let even = ValvePose(layout: layout, turn: 0 deg, fires: 0 deg, peak: 180 deg, row: -1, cam: cam)
+    let flank = layout.base_r + layout.ramp
+    let lobe_shape = [
+        Arc { at: [0 mm, 0 mm], r: layout.base_r, round: flank }
+        Arc { at: [0 mm, layout.nose], r: layout.nose_r, round: flank }
+    ]
+
+    nose = cylinder(d: 22 mm, length: 60 mm, start_chamfer: 1 mm)
+    shaft = cylinder(d: 26 mm, length: 8 * layout.pitch + 41 mm)
+    join shaft on nose.end {
+        lift = -20 mm
+        count = 1
+    }
+
+    l1 = extrude(length: 14 mm, outline: lobe_shape)
+    join l1 on nose.end { lift = [0.5 * layout.pitch - 7 mm - layout.valve_half + shift, 0.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + odd.lean - (fires[0] + peak) / 2, count = 1 }
+    l2 = extrude(length: 14 mm, outline: lobe_shape)
+    join l2 on nose.end { lift = [1.5 * layout.pitch - 7 mm - layout.valve_half + shift, 1.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + even.lean - (fires[1] + peak) / 2, count = 1 }
+    l3 = extrude(length: 14 mm, outline: lobe_shape)
+    join l3 on nose.end { lift = [2.5 * layout.pitch - 7 mm - layout.valve_half + shift, 2.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + odd.lean - (fires[2] + peak) / 2, count = 1 }
+    l4 = extrude(length: 14 mm, outline: lobe_shape)
+    join l4 on nose.end { lift = [3.5 * layout.pitch - 7 mm - layout.valve_half + shift, 3.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + even.lean - (fires[3] + peak) / 2, count = 1 }
+    l5 = extrude(length: 14 mm, outline: lobe_shape)
+    join l5 on nose.end { lift = [4.5 * layout.pitch - 7 mm - layout.valve_half + shift, 4.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + odd.lean - (fires[4] + peak) / 2, count = 1 }
+    l6 = extrude(length: 14 mm, outline: lobe_shape)
+    join l6 on nose.end { lift = [5.5 * layout.pitch - 7 mm - layout.valve_half + shift, 5.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + even.lean - (fires[5] + peak) / 2, count = 1 }
+    l7 = extrude(length: 14 mm, outline: lobe_shape)
+    join l7 on nose.end { lift = [6.5 * layout.pitch - 7 mm - layout.valve_half + shift, 6.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + odd.lean - (fires[6] + peak) / 2, count = 1 }
+    l8 = extrude(length: 14 mm, outline: lobe_shape)
+    join l8 on nose.end { lift = [7.5 * layout.pitch - 7 mm - layout.valve_half + shift, 7.5 * layout.pitch - 7 mm + layout.valve_half + shift], angle = 180 deg + even.lean - (fires[7] + peak) / 2, count = 1 }
+}
+
+/// Six-hole lightened steel camshaft sprocket wheel.
+pub part CamWheel(mat: Text = "Steel") {
+    name = "Cam drive wheel"
+    material = mat
+    invariant tube_wall(70 mm, 22.04 mm) >= 1 mm, "cam wheel hub wall thinner than 1 mm"
+    body = tube(d: 70 mm, bore: 22.04 mm, length: 9 mm, start_chamfer: 0.5 mm, end_chamfer: 0.5 mm)
+    holes = cut(cylinder(d: 13 mm, length: 9 mm))
+    join holes in body.end {
+        across = 23 mm
+        count = 6
+    }
+}
+
+/// Half-diameter crankshaft timing drive wheel feeding one bank belt.
+pub part CrankWheel(mat: Text = "Steel") {
+    name = "Crank drive wheel"
+    material = mat
+    invariant tube_wall(35 mm, 22.04 mm) >= 1 mm, "crank wheel hub wall thinner than 1 mm"
+    body = tube(d: 35 mm, bore: 22.04 mm, length: 9 mm, start_chamfer: 0.5 mm, end_chamfer: 0.5 mm)
+}
+
+/// Plain loop timing belt coupling one crankshaft drive wheel to both bank camshafts.
+pub part CamBelt(layout: EngineLayout) {
+    name = "Cam drive belt"
+    about = "one belt for the two cams of a bank; its teeth are not drawn"
+    mass = 0.2 kg
+    let left_cam = [-layout.cam_out, layout.cam_up]
+    let right_cam = [layout.cam_out, layout.cam_up]
+    ring = extrude(
+        length: 8 mm,
+        outline: [
+            Arc { at: [0 mm, 0 mm], r: 20.55 mm }
+            Arc { at: right_cam, r: 38.05 mm }
+            Arc { at: left_cam, r: 38.05 mm }
+        ]
+    )
+    inside = cut(
+        extrude(
+            length: 8 mm,
+            outline: [
+                Arc { at: [0 mm, 0 mm], r: 17.55 mm }
+                Arc { at: right_cam, r: 35.05 mm }
+                Arc { at: left_cam, r: 35.05 mm }
+            ]
+        )
+    )
+    join inside on ring
+}

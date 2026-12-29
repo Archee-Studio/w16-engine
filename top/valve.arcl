@@ -1,0 +1,95 @@
+arcl 0.1.0
+
+use common.{PositiveLen, tube_wall}
+use std.mcad.shape.{revolve, sweep, tube}
+
+/// Turned poppet valve stem and tapered seat head.
+pub part Poppet(d: PositiveLen, long: PositiveLen, mat: Text = "Steel") {
+    name = "Valve"
+    material = mat
+    body = revolve(
+        outline: [
+            [0 mm, 0 mm]
+            [0 mm, d / 2 - 1 mm]
+            [1 mm, d / 2]
+            [2.5 mm, d / 2]
+            [8 mm, 6 mm]
+            [14 mm, 3 mm]
+            [long - 0.5 mm, 3 mm]
+            [long, 2.5 mm]
+            [long, 0 mm]
+        ]
+    )
+}
+
+/// Titanium spring retainer collar seated beneath the bucket follower.
+pub part Retainer(mat: Text = "Titanium") {
+    name = "Spring retainer"
+    material = mat
+    invariant tube_wall(26 mm, 6 mm) >= 1 mm, "retainer wall thinner than 1 mm"
+    body = tube(d: 26 mm, bore: 6 mm, length: 4 mm, end_chamfer: 1.5 mm)
+}
+
+/// Cylindrical bucket tappet driven directly by the overhead cam lobe.
+pub part BucketFollower(mat: Text = "Steel") {
+    name = "Bucket follower"
+    material = mat
+    body = revolve(
+        outline: [
+            [0, 14.6]
+            [0, 16.5]
+            [18, 16.5]
+            [18, 0]
+            [15, 0]
+            [15, 14.6]
+        ] mm
+    )
+}
+
+/// Assembled poppet valve, titanium retainer, and bucket follower.
+pub part Valve(d: PositiveLen, long: PositiveLen, steel_mat: Text = "Steel", retainer_mat: Text = "Titanium") {
+    body = Poppet(d: d, long: long, mat: steel_mat)
+    plate = Retainer(mat: retainer_mat)
+    join plate on body.body.end {
+        lift = -8 mm
+        count = 1
+    }
+    cup = BucketFollower(mat: steel_mat)
+    join cup on body.body.end {
+        lift = -15 mm
+        count = 1
+    }
+}
+
+/// Bronze valve stem guide pressed into the cylinder head.
+pub part ValveGuide(mat: Text = "Bronze") {
+    name = "Valve guide"
+    material = mat
+    invariant tube_wall(11 mm, 6.06 mm) >= 1 mm, "valve guide wall thinner than 1 mm"
+    body = tube(d: 11 mm, bore: 6.06 mm, length: 36 mm, end_chamfer: 1 mm)
+}
+
+/// Parametric helical valve return spring generated with a 3D swept wire.
+pub part ValveSpring(wire: PositiveLen = 3.4 mm, d: PositiveLen = 22 mm, coils: Count = 6, length: PositiveLen, mat: Text = "Steel") {
+    name = "Valve spring"
+    material = mat
+    invariant d / wire >= 4 && d / wire <= 16, "valve spring index outside 4..16"
+    let r = d / 2
+    let steps = coils * 12
+    let dz = length / steps
+    let da = 360 deg / 12
+    let path = for i in 0..=steps {
+        [r * cos(da * i), r * sin(da * i), dz * i]
+    }
+    coil = sweep(path: path, d: wire, bend: wire * 0.6)
+}
+
+/// Paired bronze valve guide and helical return spring compressed by valve lift.
+pub part SpringPack(tall: PositiveLen, guide_mat: Text = "Bronze", steel_mat: Text = "Steel") {
+    guide = ValveGuide(mat: guide_mat)
+    coil = ValveSpring(wire: 3.4 mm, d: 22 mm, coils: 6, length: tall, mat: steel_mat)
+    join coil on guide.body.end {
+        lift = -6 mm
+        count = 1
+    }
+}

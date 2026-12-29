@@ -1,0 +1,163 @@
+arcl 0.1.0
+
+use calc.layout.{EngineLayout}
+use common.{PositiveLen, row_offsets, tube_wall}
+use std.mcad.shape.{cylinder, extrude, tube}
+
+/// Aluminium W16 cylinder block sectioned along the outer row of the right bank.
+pub part CylinderBlock(layout: EngineLayout) {
+    name = "Cylinder block, sectioned through the outer row of the right bank"
+    material = layout.materials.block
+    invariant tube_wall(90 mm, 66 mm) >= 1 mm, "main bulkhead core wall thinner than 1 mm"
+    let far = layout.liner_end
+    let bore_up = far * cos(layout.lean) - layout.offset * sin(layout.lean)
+    let bore_out = layout.offset * cos(layout.lean) + far * sin(layout.lean)
+    let side = layout.offset / cos(layout.lean)
+    let foot = side + 92 mm * tan(layout.lean) + layout.bore / 2 + 5 mm
+    let left_odds = row_offsets(0.5, layout.pitch, -17.5 mm, 4)
+    let left_evens = row_offsets(1.5, layout.pitch, -17.5 mm, 4)
+    let right_odds = row_offsets(0.5, layout.pitch, 0.5 mm, 4)
+    let right_evens = row_offsets(1.5, layout.pitch, 0.5 mm, 4)
+    let web_lifts = for k in 0..8 {
+        (1 + k) * layout.pitch - 17 mm
+    }
+    let web = [[-80, 0], [80, 0], [119.5, 14.8], [14.8, 119.5], [-14.8, 119.5], [-84.6, 49.7]] mm
+
+    core = tube(d: 90 mm, bore: 66 mm, length: 8.5 mm)
+    first = extrude(length: 8.5 mm, outline: web)
+    join first on core.end {
+        lift = -8.5 mm
+        around = 180 deg
+        count = 1
+    }
+    webs = extrude(length: 17 mm, outline: web)
+    join webs on core.end {
+        lift = web_lifts
+        around = 180 deg
+        count = 1
+    }
+
+    left = extrude(
+        length: 8 * layout.pitch + 29 mm,
+        outline: [
+            [-foot, 92 mm, 4 mm]
+            [foot, 92 mm, 4 mm]
+            [layout.face, layout.deck]
+            [-layout.face, layout.deck]
+        ]
+    )
+    join left on core.end {
+        lift = -32 mm
+        around = layout.left_bank
+        count = 1
+    }
+    right = extrude(
+        length: 8 * layout.pitch + 29 mm,
+        outline: [
+            [-(side + 92 mm * tan(layout.lean)), 92 mm]
+            [foot, 92 mm, 4 mm]
+            [layout.face, layout.deck]
+            [-(side + layout.deck * tan(layout.lean)), layout.deck]
+        ]
+    )
+    join right on core.end {
+        lift = -14 mm
+        around = layout.right_bank
+        count = 1
+    }
+
+    tunnel = cut(cylinder(d: 66 mm, length: 640 mm))
+    join tunnel on core.end {
+        lift = -20 mm
+        count = 1
+    }
+    under = cut(extrude(length: 640 mm, outline: [[-130, -90], [130, -90], [130, 0], [-130, 0]] mm))
+    join under on core.end {
+        lift = -20 mm
+        around = 180 deg
+        count = 1
+    }
+    windows = cut(cylinder(d: 34 mm, length: 640 mm))
+    join windows on core.end {
+        lift = -20 mm
+        around = 180 deg
+        across = 70 mm
+        count = 1
+    }
+
+    left_odd = cut(cylinder(d: layout.bore, length: 200 mm))
+    join left_odd on core.end {
+        lift = left_odds
+        around = layout.left_bank
+        across = bore_up
+        at = -bore_out
+        yaw = 90 deg
+        tilt = -90 deg - layout.lean
+        count = 1
+    }
+    left_even = cut(cylinder(d: layout.bore, length: 200 mm))
+    join left_even on core.end {
+        lift = left_evens
+        around = layout.left_bank
+        across = bore_up
+        at = bore_out
+        yaw = 90 deg
+        tilt = -90 deg + layout.lean
+        count = 1
+    }
+    right_odd = cut(cylinder(d: layout.bore, length: 200 mm))
+    join right_odd on core.end {
+        lift = right_odds
+        around = layout.right_bank
+        across = bore_up
+        at = -bore_out
+        yaw = 90 deg
+        tilt = -90 deg - layout.lean
+        count = 1
+    }
+    right_even = cut(cylinder(d: layout.bore, length: 200 mm))
+    join right_even on core.end {
+        lift = right_evens
+        around = layout.right_bank
+        across = bore_up
+        at = bore_out
+        yaw = 90 deg
+        tilt = -90 deg + layout.lean
+        count = 1
+    }
+}
+
+/// Cast iron main bearing cap supporting one crankshaft main journal.
+pub part MainCap(wide: PositiveLen, mat: Text = "Cast Iron") {
+    name = "Main bearing cap"
+    material = mat
+    invariant tube_wall(90 mm, 66 mm) >= 1 mm, "main cap wall thinner than 1 mm"
+    core = tube(d: 90 mm, bore: 66 mm, length: wide)
+    body = extrude(
+        length: wide,
+        outline: [
+            [-72, 0]
+            [-72, -36, 3]
+            [-46, -48, 6]
+            [46, -48, 6]
+            [72, -36, 3]
+            [72, 0]
+        ] mm
+    )
+    join body on core.end {
+        lift = -wide
+        around = 180 deg
+        count = 1
+    }
+    tunnel = cut(cylinder(d: 66 mm, length: 30 mm))
+    join tunnel on core.end {
+        lift = -25 mm
+        count = 1
+    }
+    over = cut(extrude(length: 30 mm, outline: [[-80, 0], [80, 0], [80, 60], [-80, 60]] mm))
+    join over on core.end {
+        lift = -25 mm
+        around = 180 deg
+        count = 1
+    }
+}

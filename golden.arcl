@@ -1,0 +1,135 @@
+arcl 0.1.0
+
+use assembly.{W16Engine}
+use choices.{CrankChoices, CylinderChoices, EngineChoices, EngineDuty, MaterialChoices, PackagingChoices, TurboChoices, ValvetrainChoices}
+
+/// Duty window and designer choices for the 8.0-litre quad-turbo W16 engine.
+pub part W16Spec() {
+    about = "Published 8 L W16 geometry and assumed packaging dimensions; edit rod_l here to test interference"
+    let bore = 86 mm given "published size of the 8 litre road W16, docs/numbers.md"
+    let stroke = 86 mm given "published size of the 8 litre road W16, docs/numbers.md"
+    let lean = 7.5 deg given "15 degrees between the two rows of a bank, docs/numbers.md"
+    let left_bank = 135 deg given "90 degrees between the banks, docs/numbers.md"
+    let right_bank = 225 deg given "90 degrees between the banks, docs/numbers.md"
+    let rod_l = 148 mm given "one simulator page, not confirmed by a maker, docs/numbers.md"
+    let pitch = 73 mm assumed "leaves room for two rods, two webs and a journal"
+    let offset = 16.5 mm assumed "worked out so the bores keep a wall between them"
+    let apart = 9 mm assumed "half of two rods side by side on one pin"
+    let skirt = 20 mm assumed "pin to skirt"
+    let piston_gap = 0.2 mm assumed "skirt to bore, on the diameter"
+    let land_gap = 1 mm assumed "the lands above the rings run hot, so they are smaller"
+    let squish = 5 mm assumed "crown to head at the top of the stroke, worked out from the compression"
+    let deck = 226 mm assumed "top of the block"
+    let pockets = 33700 mm^3 measured "room around the valve heads, taken from the exported model"
+    let main_d = 62 mm assumed "journal size"
+    let pin_d = 54 mm assumed "journal size"
+    let main_w = 19 mm assumed "journal width"
+    let web = 9 mm assumed "web thickness"
+    let crank_fillet = 2 mm assumed "rolled radius at both ends of every journal"
+    let rod_w = 16.8 mm assumed "rod width"
+    let intake_d = 32 mm assumed "intake valve head"
+    let exhaust_d = 28 mm assumed "exhaust valve head"
+    let valve_half = 18 mm assumed "half the distance between the two valves of one kind"
+    let seat = 236 mm assumed "valve seats above the crank"
+    let spread = 19 mm assumed "half the distance between the two valve rows"
+    let cam_out = 36 mm assumed "camshaft from the bank centre"
+    let cam_up = 356 mm assumed "camshaft above the crank"
+    let base_r = 16 mm assumed "cam base circle"
+    let nose_r = 7 mm assumed "round of the cam nose"
+    let lift_top = 9 mm assumed "valve lift"
+    let cam_half = 75 deg assumed "half the time a valve is off its seat, in cam angle"
+    let peak_in = 470 deg assumed "intake cam peak after firing"
+    let peak_out = 250 deg assumed "exhaust cam peak after firing"
+    let plug_lean = 20 deg assumed "lines the plugs up between the camshafts"
+    let face = 97 mm assumed "half the width of a head"
+    let port_rise = 12 deg assumed "slope of the ports"
+    let log_up = 225 mm assumed "room for the primaries to turn"
+    let plenum_out = 150 mm assumed "plenum over the valley"
+    let plenum_up = 340 mm assumed "plenum over the valley"
+    let charge_up = 430 mm assumed "pipe clears the cam wheels"
+    let turbo_out = 205 mm assumed "turbo clear of the block and flywheel"
+    let turbo_up = 105 mm assumed "turbo clear of the block and flywheel"
+    let scroll_offset = 63.5 mm assumed "scroll throat offset from bearing centre"
+
+    duty = EngineDuty(
+        capacity_min: 7900000 mm^3,
+        capacity_max: 8100000 mm^3,
+        compression_min: 8,
+        compression_max: 9.5,
+        min_bore_wall: 4 mm,
+        min_valve_seat: 3 mm,
+        min_wall: 1 mm
+    )
+    cylinder = CylinderChoices(
+        bore: bore,
+        stroke: stroke,
+        lean: lean,
+        left_bank: left_bank,
+        right_bank: right_bank,
+        rod_l: rod_l,
+        pitch: pitch,
+        offset: offset,
+        apart: apart,
+        skirt: skirt,
+        piston_gap: piston_gap,
+        land_gap: land_gap,
+        squish: squish,
+        deck: deck,
+        pockets: pockets
+    )
+    crank = CrankChoices(
+        main_d: main_d,
+        pin_d: pin_d,
+        main_w: main_w,
+        web: web,
+        crank_fillet: crank_fillet,
+        rod_w: rod_w,
+        firing_order: [0, 585, 450, 135, 630, 315, 180, 405, 90, 675, 540, 225, 360, 45, 270, 495] deg
+    )
+    valvetrain = ValvetrainChoices(
+        intake_d: intake_d,
+        exhaust_d: exhaust_d,
+        throat_ratio: 0.875,
+        valve_half: valve_half,
+        seat: seat,
+        spread: spread,
+        cam_out: cam_out,
+        cam_up: cam_up,
+        base_r: base_r,
+        nose_r: nose_r,
+        lift_top: lift_top,
+        cam_half: cam_half,
+        peak_in: peak_in,
+        peak_out: peak_out
+    )
+    packaging = PackagingChoices(
+        plug_lean: plug_lean,
+        face: face,
+        port_rise: port_rise,
+        log_up: log_up,
+        plenum_out: plenum_out,
+        plenum_up: plenum_up,
+        charge_up: charge_up
+    )
+    turbo = TurboChoices(
+        turbo_out: turbo_out,
+        turbo_up: turbo_up,
+        scroll_offset: scroll_offset
+    )
+    materials = MaterialChoices()
+    all = EngineChoices(
+        cylinder: cylinder,
+        crank: crank,
+        valvetrain: valvetrain,
+        packaging: packaging,
+        turbo: turbo,
+        materials: materials
+    )
+}
+
+/// Top-level defaultable W16 assembly entrypoint for build, gate, and playground commands.
+pub part Golden(turn: Angle = 0 deg, spin: Angle = 0 deg) {
+    about = "The 8.0-litre quad-turbo W16 engine at crank angle turn and turbo angle spin"
+    baseline = W16Spec()
+    engine = W16Engine(duty: baseline.duty, choices: baseline.all, turn: turn, spin: spin)
+}
