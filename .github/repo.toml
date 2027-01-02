@@ -1,0 +1,2 @@
+forbid_comments_ext = [".arcl"]
+allow_doc_comments = true

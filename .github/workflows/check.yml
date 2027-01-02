@@ -13,32 +13,7 @@ concurrency:
 jobs:
   check:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || contains(github.event.pull_request.labels.*.name, 'run-ci')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-      - name: Check VERSION, comments, and markdown links
-        run: |
-          bun -e '
-            import { existsSync, readFileSync } from "node:fs";
-            import { dirname, join } from "node:path";
-            const problems: string[] = [];
-            const version = readFileSync("VERSION", "utf8").trim();
-            if (!/^\d+\.\d+\.\d+$/.test(version)) problems.push(`invalid VERSION: ${version}`);
-            const files = Bun.spawnSync(["git", "ls-files"]).stdout.toString().trim().split("\n").filter(Boolean);
-            for (const path of files.filter((p) => p.endsWith(".arcl"))) {
-              if (/^\s*(\/\/(?!\/)|#)/m.test(readFileSync(path, "utf8"))) problems.push(`${path} has a comment`);
-            }
-            for (const path of files.filter((p) => p.endsWith(".md"))) {
-              for (const [, link = ""] of readFileSync(path, "utf8").matchAll(/(?:\]\(|(?:src|srcset|href)=")([^)"\s]+)/g)) {
-                const target = link.split("#")[0] ?? "";
-                if (!target || /^(https?|mailto):/.test(target)) continue;
-                if (!existsSync(join(dirname(path), target))) problems.push(`${path} links to missing ${target}`);
-              }
-            }
-            if (problems.length > 0) { console.error(problems.join("\n")); process.exit(1); }
-            console.log(`ok ${version}, ${files.length} files`);
-          '
+    uses: Archee-Studio/.github/.github/workflows/base-check.yml@main
+    with:
+      run_shared_check: true
+      cmd: ""
